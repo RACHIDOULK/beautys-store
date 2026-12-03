@@ -154,37 +154,27 @@ export default function AdminPage() {
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">الماركة (Brand)</label>
-              <input type="text" required value={formData.brand} onChange={(e) => setFormData({...formData, brand: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder="DIOR" />
+              <input type="text" required value={formData.brand} onChange={(e) => setFormData({...formData, brand: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder="Beautys Morocco" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">اسم المنتج (Name)</label>
-              <input type="text" required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder="Sauvage" />
+              <input type="text" required value={formData.name} onChange={(e) => setFormData({...formData, name: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder="Huile d'Argan" />
             </div>
           </div>
 
           <div className="grid grid-cols-3 gap-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">السعر (€)</label>
-              <input type="number" step="0.01" required value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder="120.00" />
+              <input type="number" step="0.01" required value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder="99" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">السعر القديم (€)</label>
-              <input type="number" step="0.01" value={formData.old_price} onChange={(e) => setFormData({...formData, old_price: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder="150.00" />
+              <input type="number" step="0.01" value={formData.old_price} onChange={(e) => setFormData({...formData, old_price: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder="129" />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">التقييم (1-5)</label>
               <input type="number" min="1" max="5" required value={formData.rating} onChange={(e) => setFormData({...formData, rating: e.target.value})} className="w-full px-4 py-2 border rounded-lg" />
             </div>
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">رابط الصورة (URL)</label>
-            <input type="url" required value={formData.image_url} onChange={(e) => setFormData({...formData, image_url: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder="https://..." />
-          </div>
-
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">الوصف (Description)</label>
-            <textarea rows={3} value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder="وصف المنتج..."></textarea>
           </div>
 
           <div>
@@ -199,6 +189,16 @@ export default function AdminPage() {
               <option value="Soin">Soin (عناية بالبشرة)</option>
               <option value="Cheveux">Cheveux (عناية بالشعر)</option>
             </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">رابط الصورة (URL)</label>
+            <input type="url" required value={formData.image_url} onChange={(e) => setFormData({...formData, image_url: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder="https://..." />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">الوصف (Description)</label>
+            <textarea rows={3} value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder="وصف المنتج..."></textarea>
           </div>
 
           <button
