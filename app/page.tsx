@@ -9,11 +9,14 @@ import { Suspense } from "react";
 
 export const instant = false;
 
-async function ProductList({ search }: { search: string }) {
+async function ProductList({ search, category }: { search: string; category: string }) {
   let query = supabase.from("products").select("*");
 
   if (search) {
     query = query.or(`name.ilike.%${search}%,brand.ilike.%${search}%`);
+  }
+  if (category) {
+    query = query.eq("category", category);
   }
 
   const { data: products, error } = await query;
@@ -24,7 +27,15 @@ async function ProductList({ search }: { search: string }) {
   }
 
   if (!products || products.length === 0) {
-    return <p className="col-span-5 text-center py-10 text-gray-500">لا توجد منتجات تطابق بحثك &quot;{search}&quot;.</p>;
+    return (
+      <p className="col-span-5 text-center py-10 text-gray-500">
+        {search
+          ? <>لا توجد منتجات تطابق بحثك &quot;{search}&quot;.</>
+          : category
+            ? <>لا توجد منتجات في قسم &quot;{category}&quot;.</>
+            : "لا توجد منتجات حالياً."}
+      </p>
+    );
   }
 
   return (
@@ -45,9 +56,10 @@ async function ProductList({ search }: { search: string }) {
   );
 }
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ search?: string }> }) {
+export default async function Home({ searchParams }: { searchParams: Promise<{ search?: string; category?: string }> }) {
   const resolvedParams = await searchParams;
   const searchQuery = resolvedParams.search || "";
+  const categoryQuery = resolvedParams.category || "";
 
   return (
     <div className="min-h-screen bg-white">
@@ -74,6 +86,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
               placeholder="Rechercher un produit, une marque..."
               className="w-full bg-gray-50 border border-gray-200 rounded-full py-2 px-10 text-sm focus:outline-none focus:border-pink-300"
             />
+            {categoryQuery && <input type="hidden" name="category" value={categoryQuery} />}
             <Search className="absolute left-3 top-2.5 text-gray-400 w-5 h-5" />
           </form>
 
@@ -89,12 +102,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
 
         <nav className="container mx-auto px-4 py-3 border-t border-gray-100">
           <ul className="flex items-center justify-center gap-8 text-sm font-medium text-gray-700">
-            <li className="hover:text-pink-600 cursor-pointer text-pink-600 border-b-2 border-pink-600 pb-1">Nouveautés</li>
-            <li className="hover:text-pink-600 cursor-pointer">Parfums</li>
-            <li className="hover:text-pink-600 cursor-pointer">Maquillage</li>
-            <li className="hover:text-pink-600 cursor-pointer">Soin</li>
-            <li className="hover:text-pink-600 cursor-pointer">Cheveux</li>
-            <li className="hover:text-pink-600 cursor-pointer">Marques</li>
+            <Link href="/" className="hover:text-pink-600 cursor-pointer text-pink-600 border-b-2 border-pink-600 pb-1">Nouveautés</Link>
+            <Link href="/?category=Parfums" className="hover:text-pink-600 cursor-pointer">Parfums</Link>
+            <Link href="/?category=Maquillage" className="hover:text-pink-600 cursor-pointer">Maquillage</Link>
+            <Link href="/?category=Soin" className="hover:text-pink-600 cursor-pointer">Soin</Link>
+            <Link href="/?category=Cheveux" className="hover:text-pink-600 cursor-pointer">Cheveux</Link>
+            <Link href="/?category=Marques" className="hover:text-pink-600 cursor-pointer">Marques</Link>
             <li className="hover:text-pink-600 cursor-pointer text-red-500 font-bold">Black Friday</li>
           </ul>
         </nav>
@@ -106,14 +119,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
         <section className="container mx-auto px-4 mt-8">
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-2xl font-bold text-gray-900">
-              {searchQuery ? `Résultats pour "${searchQuery}"` : "Les nouveautés marques"}
+              {searchQuery
+                ? `Résultats pour "${searchQuery}"`
+                : categoryQuery
+                  ? categoryQuery
+                  : "Les nouveautés marques"}
             </h2>
-            {!searchQuery && <button className="text-sm font-bold text-pink-600 hover:underline">Voir tout</button>}
+            {!searchQuery && !categoryQuery && <button className="text-sm font-bold text-pink-600 hover:underline">Voir tout</button>}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
             <Suspense fallback={<p className="col-span-5 text-center py-10">جاري تحميل المنتجات...</p>}>
-              <ProductList search={searchQuery} />
+              <ProductList search={searchQuery} category={categoryQuery} />
             </Suspense>
           </div>
         </section>

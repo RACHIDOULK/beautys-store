@@ -8,6 +8,7 @@ type ProductInput = {
   rating: number;
   image_url: string;
   description: string;
+  category: "Parfums" | "Maquillage" | "Soin" | "Cheveux";
 };
 
 type AuthorizationResult =
@@ -97,7 +98,7 @@ function parseProduct(input: unknown): ProductInput | null {
   }
 
   const product = input as Record<string, unknown>;
-  const { brand, name, price, old_price, rating, image_url, description } = product;
+  const { brand, name, price, old_price, rating, image_url, description, category } = product;
 
   if (
     typeof brand !== "string" ||
@@ -120,7 +121,11 @@ function parseProduct(input: unknown): ProductInput | null {
     typeof image_url !== "string" ||
     image_url.length > 2048 ||
     typeof description !== "string" ||
-    description.length > 10000
+    description.length > 10000 ||
+    (category !== "Parfums" &&
+      category !== "Maquillage" &&
+      category !== "Soin" &&
+      category !== "Cheveux")
   ) {
     return null;
   }
@@ -144,6 +149,7 @@ function parseProduct(input: unknown): ProductInput | null {
     rating,
     image_url: imageUrl.toString(),
     description,
+    category,
   };
 }
 

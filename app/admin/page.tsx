@@ -18,6 +18,7 @@ const initialFormData = {
   rating: "5",
   image_url: "",
   description: "",
+  category: "Parfums",
 };
 
 export default function AdminPage() {
@@ -103,6 +104,7 @@ export default function AdminPage() {
           price: Number(formData.price),
           old_price: formData.old_price ? Number(formData.old_price) : null,
           rating: Number(formData.rating),
+          category: formData.category,
         }),
       });
       const result = await response.json() as AdminApiResponse;
@@ -183,6 +185,20 @@ export default function AdminPage() {
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">الوصف (Description)</label>
             <textarea rows={3} value={formData.description} onChange={(e) => setFormData({...formData, description: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder="وصف المنتج..."></textarea>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">القسم (Category)</label>
+            <select
+              value={formData.category}
+              onChange={(e) => setFormData({...formData, category: e.target.value})}
+              className="w-full px-4 py-2 border rounded-lg bg-white"
+            >
+              <option value="Parfums">Parfums (عطور)</option>
+              <option value="Maquillage">Maquillage (مكياج)</option>
+              <option value="Soin">Soin (عناية بالبشرة)</option>
+              <option value="Cheveux">Cheveux (عناية بالشعر)</option>
+            </select>
           </div>
 
           <button
