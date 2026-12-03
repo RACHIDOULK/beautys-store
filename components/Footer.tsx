@@ -52,7 +52,7 @@ export default function Footer() {
       </div>
 
       <div className="container mx-auto px-4 border-t border-gray-200 pt-6 text-center text-xs text-gray-400 flex flex-col md:flex-row justify-between items-center">
-        <p>© {new Date().getFullYear()} Beautys Morocco. Tous droits réservés.</p>
+        <p>© 2026 Beautys Morocco. Tous droits réservés.</p>
         <p className="mt-2 md:mt-0">Paiement à la livraison disponible 🇲🇦</p>
       </div>
     </footer>
