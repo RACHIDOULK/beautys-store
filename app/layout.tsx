@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { El_Messiri, Geist, Geist_Mono } from "next/font/google";
 import { CartProvider } from "@/context/CartContext";
+import WhatsAppButton from "@/components/WhatsAppButton";
+import Footer from "@/components/Footer";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -30,8 +32,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className={`${elMessiri.variable} min-h-full flex flex-col`}>
-        <CartProvider>{children}</CartProvider>
+      <body className={`${geistSans.variable} ${geistMono.variable} ${elMessiri.variable} min-h-full flex flex-col`}>
+        <CartProvider>
+          <div className="flex-1">{children}</div>
+          <Footer />
+          <WhatsAppButton />
+        </CartProvider>
       </body>
     </html>
   );
