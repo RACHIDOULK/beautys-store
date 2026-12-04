@@ -8,8 +8,18 @@ import { Package } from "lucide-react";
 
 type AdminApiResponse = {
   email?: string;
+  products?: AdminProduct[];
+  product?: AdminProduct;
   error?: string;
   message?: string;
+};
+
+type AdminProduct = {
+  id: number;
+  brand: string;
+  name: string;
+  category: string | null;
+  is_bestseller: boolean;
 };
 
 const initialFormData = {
@@ -21,6 +31,7 @@ const initialFormData = {
   image_url: "",
   description: "",
   category: "Parfums",
+  is_bestseller: false,
 };
 
 export default function AdminPage() {
@@ -28,6 +39,8 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [products, setProducts] = useState<AdminProduct[]>([]);
+  const [updatingProductId, setUpdatingProductId] = useState<number | null>(null);
   const router = useRouter();
   const [formData, setFormData] = useState(initialFormData);
   const [message, setMessage] = useState("");
@@ -61,13 +74,14 @@ export default function AdminPage() {
           if (active) setMessage(result.error ?? "تعذر التحقق من صلاحيات المدير.");
           return;
         }
-        if (!result.email) {
+        if (!result.email || !Array.isArray(result.products)) {
           if (active) setMessage("استجابة غير صالحة من خادم الإدارة.");
           return;
         }
 
         if (active) {
           setAdminEmail(result.email);
+          setProducts(result.products);
           setIsAuthorized(true);
         }
       } catch {
@@ -125,11 +139,64 @@ export default function AdminPage() {
       }
 
       setMessage(result.message ?? "تم إضافة المنتج بنجاح.");
+      const addedProduct = result.product;
+      if (addedProduct) {
+        setProducts((currentProducts) => [...currentProducts, addedProduct]);
+      }
       setFormData({ ...initialFormData });
     } catch {
       setMessage("تعذر الاتصال بخادم الإدارة.");
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const updateBestsellerStatus = async (product: AdminProduct, isBestseller: boolean) => {
+    setMessage("");
+    setUpdatingProductId(product.id);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        router.replace("/login");
+        return;
+      }
+
+      const response = await fetch("/api/admin/products", {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ productId: product.id, is_bestseller: isBestseller }),
+      });
+      const result = await response.json() as AdminApiResponse;
+
+      if (response.status === 401) {
+        router.replace("/login");
+        return;
+      }
+      if (response.status === 403) {
+        router.replace("/");
+        return;
+      }
+      if (!response.ok) {
+        setMessage(result.error ?? "تعذر تحديث المنتج.");
+        return;
+      }
+
+      setProducts((currentProducts) =>
+        currentProducts.map((currentProduct) =>
+          currentProduct.id === product.id
+            ? { ...currentProduct, is_bestseller: isBestseller }
+            : currentProduct,
+        ),
+      );
+      setMessage(result.message ?? "تم تحديث أهلية المنتج للعرض.");
+    } catch {
+      setMessage("تعذر الاتصال بخادم الإدارة.");
+    } finally {
+      setUpdatingProductId(null);
     }
   };
 
@@ -149,6 +216,45 @@ export default function AdminPage() {
           <Package className="w-5 h-5" />
           إدارة الطلبات
         </Link>
+      </div>
+
+      <div className="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm mb-8">
+        <h2 className="text-xl font-bold mb-2 text-gray-800">اختيار عطور عرض BEAUTY5</h2>
+        <p className="text-sm text-gray-500 mb-5">
+          حدّد المنتجات المؤهلة لخصم 5%. يمكن اختيار منتجات قسم Parfums فقط.
+        </p>
+        {products.length === 0 ? (
+          <p className="text-sm text-gray-500">لا توجد منتجات حالياً.</p>
+        ) : (
+          <div className="divide-y divide-gray-100 max-h-96 overflow-y-auto">
+            {products.map((product) => (
+              <label
+                key={product.id}
+                className="flex items-center justify-between gap-4 py-3 text-sm"
+              >
+                <span>
+                  <span className="font-semibold text-gray-900">{product.name}</span>
+                  <span className="block text-xs text-gray-500">
+                    {product.brand} · {product.category || "Sans catégorie"}
+                  </span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={product.is_bestseller}
+                  disabled={
+                    product.category !== "Parfums" ||
+                    updatingProductId === product.id
+                  }
+                  onChange={(event) =>
+                    void updateBestsellerStatus(product, event.target.checked)
+                  }
+                  aria-label={`تحديد ${product.name} لعرض BEAUTY5`}
+                  className="h-4 w-4 accent-pink-600 disabled:opacity-40"
+                />
+              </label>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm">
@@ -191,7 +297,14 @@ export default function AdminPage() {
             <label className="block text-sm font-medium text-gray-700 mb-1">القسم (Category)</label>
             <select
               value={formData.category}
-              onChange={(e) => setFormData({...formData, category: e.target.value})}
+              onChange={(e) =>
+                setFormData({
+                  ...formData,
+                  category: e.target.value,
+                  is_bestseller:
+                    e.target.value === "Parfums" && formData.is_bestseller,
+                })
+              }
               className="w-full px-4 py-2 border rounded-lg bg-white"
             >
               <option value="Parfums">Parfums (عطور)</option>
@@ -200,6 +313,19 @@ export default function AdminPage() {
               <option value="Cheveux">Cheveux (عناية بالشعر)</option>
             </select>
           </div>
+
+          <label className="flex items-center gap-2 text-sm text-gray-700">
+            <input
+              type="checkbox"
+              checked={formData.is_bestseller}
+              disabled={formData.category !== "Parfums"}
+              onChange={(e) =>
+                setFormData({ ...formData, is_bestseller: e.target.checked })
+              }
+              className="h-4 w-4 accent-pink-600 disabled:opacity-40"
+            />
+            مؤهل لخصم BEAUTY5 ضمن العطور المختارة
+          </label>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">رابط الصورة (URL)</label>

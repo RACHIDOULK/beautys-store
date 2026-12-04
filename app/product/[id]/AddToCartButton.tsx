@@ -9,6 +9,8 @@ type Product = {
   name: string;
   price: number;
   image_url: string;
+  category: string | null;
+  is_bestseller: boolean;
 };
 
 export default function AddToCartButton({ product }: { product: Product }) {

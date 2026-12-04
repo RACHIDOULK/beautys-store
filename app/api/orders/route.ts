@@ -1,0 +1,218 @@
+import { createClient } from "@supabase/supabase-js";
+import { errorResponse } from "@/lib/admin-server";
+
+type CheckoutProduct = {
+  id: number;
+  price: number | string;
+  category: string | null;
+  is_bestseller: boolean;
+};
+
+type CheckoutLine = {
+  id: number;
+  quantity: number;
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseCheckoutLines(value: unknown): CheckoutLine[] | null {
+  if (!Array.isArray(value) || value.length === 0 || value.length > 50) {
+    return null;
+  }
+
+  const lines: CheckoutLine[] = [];
+  const seenIds = new Set<number>();
+
+  for (const lineValue of value) {
+    if (
+      !isRecord(lineValue) ||
+      typeof lineValue.id !== "number" ||
+      !Number.isInteger(lineValue.id) ||
+      lineValue.id <= 0 ||
+      typeof lineValue.quantity !== "number" ||
+      !Number.isInteger(lineValue.quantity) ||
+      lineValue.quantity < 1 ||
+      lineValue.quantity > 99 ||
+      seenIds.has(lineValue.id)
+    ) {
+      return null;
+    }
+
+    seenIds.add(lineValue.id);
+    lines.push({ id: lineValue.id, quantity: lineValue.quantity });
+  }
+
+  return lines;
+}
+
+function parseDeliveryField(
+  value: unknown,
+  maxLength: number,
+): string | null {
+  if (typeof value !== "string") return null;
+  const field = value.trim();
+  return field.length > 0 && field.length <= maxLength ? field : null;
+}
+
+export async function POST(request: Request) {
+  const authorizationHeader = request.headers.get("authorization");
+  const tokenMatch = authorizationHeader?.match(/^Bearer\s+(.+)$/i);
+
+  if (!tokenMatch) {
+    return errorResponse("يجب عليك تسجيل الدخول أولاً لإتمام الطلب.", 401);
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+    console.error("Order API is missing required server environment variables.");
+    return errorResponse("تعذر إتمام الطلب حالياً.", 503);
+  }
+
+  const authClient = createClient(supabaseUrl, anonKey, {
+    auth: {
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      persistSession: false,
+    },
+  });
+  const { data: authData, error: authError } = await authClient.auth.getUser(tokenMatch[1]);
+
+  if (authError) {
+    if (authError.status !== 401) {
+      console.error("Order API could not verify the user's session:", authError.message);
+    }
+    return errorResponse(
+      authError.status === 401
+        ? "جلسة الدخول غير صالحة. سجل الدخول مجدداً."
+        : "تعذر التحقق من جلسة الدخول.",
+      authError.status === 401 ? 401 : 503,
+    );
+  }
+  if (!authData.user) {
+    return errorResponse("جلسة الدخول غير صالحة. سجل الدخول مجدداً.", 401);
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return errorResponse("بيانات الطلب غير صالحة.", 400);
+  }
+  if (!isRecord(body)) {
+    return errorResponse("بيانات الطلب غير صالحة.", 400);
+  }
+
+  const lines = parseCheckoutLines(body.items);
+  const customerName = parseDeliveryField(body.customerName, 200);
+  const phone = parseDeliveryField(body.phone, 40);
+  const address = parseDeliveryField(body.address, 1000);
+  const city = parseDeliveryField(body.city, 100);
+  if (!lines || !customerName || !phone || !address || !city) {
+    return errorResponse("تحقق من المنتجات ومعلومات التوصيل.", 400);
+  }
+
+  const rawCouponCode = body.couponCode;
+  if (
+    rawCouponCode !== undefined &&
+    rawCouponCode !== null &&
+    typeof rawCouponCode !== "string"
+  ) {
+    return errorResponse("رمز الخصم غير صالح.", 400);
+  }
+  const couponCode =
+    typeof rawCouponCode === "string" ? rawCouponCode.trim().toUpperCase() : "";
+  if (couponCode && couponCode !== "BEAUTY5") {
+    return errorResponse("رمز الخصم غير صالح.", 400);
+  }
+
+  const orderClient = createClient(supabaseUrl, serviceRoleKey, {
+    auth: {
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+      persistSession: false,
+    },
+  });
+  const { data: products, error: productsError } = await orderClient
+    .from("products")
+    .select("id, price, category, is_bestseller")
+    .in("id", lines.map((line) => line.id))
+    .returns<CheckoutProduct[]>();
+
+  if (productsError) {
+    console.error("Order API could not fetch product prices:", productsError.message);
+    return errorResponse("تعذر التحقق من أسعار المنتجات.", 500);
+  }
+  if (!products || products.length !== lines.length) {
+    return errorResponse("أحد المنتجات لم يعد متاحاً. حدّث السلة ثم أعد المحاولة.", 400);
+  }
+
+  const productsById = new Map(products.map((product) => [product.id, product]));
+  let subtotalCents = 0;
+  let eligibleSubtotalCents = 0;
+
+  for (const line of lines) {
+    const product = productsById.get(line.id);
+    const price = product ? Number(product.price) : Number.NaN;
+    if (
+      !product ||
+      !Number.isFinite(price) ||
+      price <= 0 ||
+      typeof product.is_bestseller !== "boolean"
+    ) {
+      console.error("Order API encountered invalid product pricing or promotion data.");
+      return errorResponse("تعذر التحقق من بيانات أحد المنتجات.", 500);
+    }
+
+    const lineTotalCents = Math.round(price * 100) * line.quantity;
+    subtotalCents += lineTotalCents;
+    if (product.category === "Parfums" && product.is_bestseller) {
+      eligibleSubtotalCents += lineTotalCents;
+    }
+  }
+
+  if (couponCode && eligibleSubtotalCents === 0) {
+    return errorResponse(
+      "رمز BEAUTY5 ينطبق فقط على منتجات Parfums المختارة.",
+      400,
+    );
+  }
+
+  const discountCents = couponCode
+    ? Math.round((eligibleSubtotalCents * 5) / 100)
+    : 0;
+  const totalCents = subtotalCents - discountCents;
+  const { data: order, error: orderError } = await orderClient
+    .from("orders")
+    .insert({
+      user_id: authData.user.id,
+      total_amount: totalCents / 100,
+      status: "pending",
+      customer_name: customerName,
+      phone,
+      address,
+      city,
+      coupon_code: couponCode || null,
+      discount_amount: discountCents / 100,
+    })
+    .select("id")
+    .single();
+
+  if (orderError || !order) {
+    console.error("Order API could not save an order:", orderError?.message);
+    return errorResponse("حدث خطأ أثناء إتمام الطلب. يرجى المحاولة مرة أخرى.", 500);
+  }
+
+  return Response.json(
+    {
+      order,
+      subtotal: subtotalCents / 100,
+      discount: discountCents / 100,
+      total: totalCents / 100,
+    },
+    { status: 201, headers: { "Cache-Control": "no-store" } },
+  );
+}

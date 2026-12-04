@@ -12,6 +12,8 @@ type ProductCardProps = {
   oldPrice?: number | null;
   image: string;
   rating: number;
+  category: string | null;
+  isBestseller: boolean;
   badge?: string | null;
 };
 
@@ -23,6 +25,8 @@ export default function ProductCard({
   oldPrice,
   image,
   rating,
+  category,
+  isBestseller,
   badge,
 }: ProductCardProps) {
   const { addToCart } = useCart();
@@ -56,12 +60,12 @@ export default function ProductCard({
 
       <Link
         href={`/product/${id}`}
-        className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-white mb-4"
+        className="relative flex aspect-[4/5] items-center justify-center overflow-hidden bg-gray-50 mb-4"
       >
         <img
           src={image}
           alt={name}
-          className="h-full w-full object-contain p-2 transition-transform duration-500 group-hover:scale-105"
+          className="object-contain h-full w-full p-2 group-hover:scale-105 transition-transform duration-500 mix-blend-multiply"
         />
       </Link>
 
@@ -95,7 +99,17 @@ export default function ProductCard({
           <button
             type="button"
             aria-label={`Ajouter ${name} au panier`}
-            onClick={() => addToCart({ id, brand, name, price, image_url: image })}
+            onClick={() =>
+              addToCart({
+                id,
+                brand,
+                name,
+                price,
+                image_url: image,
+                category,
+                is_bestseller: isBestseller,
+              })
+            }
             className="border border-gray-900 px-3 rounded-full hover:bg-gray-900 hover:text-white transition-colors duration-300"
           >
             <ShoppingBag className="w-3.5 h-3.5" />

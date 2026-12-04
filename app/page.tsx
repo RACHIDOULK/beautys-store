@@ -15,6 +15,7 @@ type Product = {
   rating: number;
   image_url: string;
   category: string | null;
+  is_bestseller: boolean;
 };
 
 export const instant = false;
@@ -91,7 +92,9 @@ async function ProductSection({
               oldPrice={product.old_price}
               rating={product.rating}
               image={product.image_url}
-              badge={product.category}
+              category={product.category}
+              isBestseller={product.is_bestseller}
+              badge={product.is_bestseller ? "BEAUTY5 -5%" : product.category}
             />
           ))}
         </div>
@@ -122,7 +125,7 @@ export default async function Home({
   return (
     <div className="min-h-screen bg-white">
       <div className="bg-[#0c1f1c] text-white text-[10px] font-medium tracking-[0.2em] uppercase py-2.5 text-center">
-        Livraison offerte dès 300 DH d&apos;achat ✨
+        Livraison offerte dès 300 DH • -5% avec BEAUTY5 sur une sélection de parfums ✨
       </div>
 
       <header className="sticky top-0 z-50 border-b border-gray-100 bg-white">
@@ -174,15 +177,21 @@ export default async function Home({
         <section className="container mx-auto px-4 py-6">
           <div className="relative w-full h-[400px] md:h-[500px] rounded-lg overflow-hidden flex items-center bg-gray-100">
             <div className="z-10 px-8 md:px-16 md:w-1/2">
+              <span className="inline-block mb-4 rounded-sm bg-black px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+                Black Friday
+              </span>
               <h1 className="text-3xl md:text-5xl font-bold text-gray-900 mb-4 leading-tight">
-                Offrez-vous l&apos;excellence
+                Jusqu&apos;à <span className="text-pink-600">-30%</span>
+                <br />
+                sur la beauté
               </h1>
               <p className="text-gray-600 mb-6 text-sm md:text-base">
-                Découvrez nos coffrets exclusifs et nos best-sellers.
+                Profitez bientôt de nos offres Black Friday. En attendant, utilisez BEAUTY5
+                sur une sélection de parfums.
               </p>
               <Link
                 href="#catalog"
-                className="inline-block bg-white text-black border-2 border-black px-8 py-3 rounded-full font-bold text-sm hover:bg-black hover:text-white transition-colors"
+                className="inline-block rounded-full bg-black px-8 py-3 text-sm font-bold text-white transition-colors hover:bg-gray-800"
               >
                 Découvrir
               </Link>
@@ -196,6 +205,49 @@ export default async function Home({
             </div>
           </div>
         </section>
+
+        {!hasFilters && (
+          <section className="container mx-auto px-4 pb-10">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <Link
+                href="/?category=Parfums"
+                className="group relative h-48 overflow-hidden rounded-lg bg-gray-100"
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=800&auto=format&fit=crop"
+                  alt="Coffrets beauté"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 flex flex-col justify-center bg-black/20 p-8">
+                  <h2 className="mb-2 text-xl font-bold text-white">Idées cadeaux</h2>
+                  <p className="mb-4 text-xs text-white">Découvrez nos coffrets exclusifs</p>
+                  <span className="w-max rounded-full bg-white px-6 py-2 text-xs font-bold text-black">
+                    Découvrir
+                  </span>
+                </div>
+              </Link>
+              <Link
+                href="/?category=Parfums"
+                className="group relative h-48 overflow-hidden rounded-lg bg-gray-100"
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1620916566398-39f1143ab7be?q=80&w=800&auto=format&fit=crop"
+                  alt="Sélection de soins et parfums"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                />
+                <div className="absolute inset-0 flex flex-col justify-center bg-black/20 p-8">
+                  <h2 className="mb-2 text-xl font-bold text-white">Nos best-sellers</h2>
+                  <p className="mb-4 text-xs text-white">
+                    Découvrez les produits sélectionnés par nos conseillers
+                  </p>
+                  <span className="w-max rounded-full bg-white px-6 py-2 text-xs font-bold text-black">
+                    Découvrir
+                  </span>
+                </div>
+              </Link>
+            </div>
+          </section>
+        )}
 
         <Suspense fallback={<div className="text-center py-10">Chargement...</div>}>
           {hasFilters ? (
@@ -224,6 +276,7 @@ export default async function Home({
         </Suspense>
 
         {!hasFilters && (
+          <>
           <section className="container mx-auto px-4 py-12 border-b border-gray-100 text-center">
             <h2 className="text-2xl font-bold text-gray-900 mb-8">Les marques populaires</h2>
             <div className="flex flex-wrap justify-center gap-8 opacity-50 grayscale hover:grayscale-0 transition duration-500">
@@ -233,9 +286,35 @@ export default async function Home({
               <span className="text-2xl font-bold font-serif">Cetaphil</span>
             </div>
           </section>
-        )}
 
-        {!hasFilters && (
+          <section className="bg-gray-50 py-16">
+            <div className="container mx-auto max-w-3xl px-4 text-center">
+              <h2 className="mb-2 text-2xl font-bold text-gray-900">Newsletter beauté</h2>
+              <p className="mb-6 text-sm text-gray-500">
+                Recevez nos nouveautés, actualités et offres beauté par email.
+              </p>
+              <div className="flex flex-col justify-center gap-2 sm:flex-row">
+                <input
+                  type="email"
+                  placeholder="Votre adresse email"
+                  aria-label="Votre adresse email"
+                  disabled
+                  className="w-full rounded-md border border-gray-300 px-6 py-3 text-sm disabled:cursor-not-allowed disabled:bg-gray-100 sm:w-80"
+                />
+                <button
+                  type="button"
+                  disabled
+                  className="rounded-md bg-black px-8 py-3 text-sm font-bold text-white opacity-50"
+                >
+                  Bientôt disponible
+                </button>
+              </div>
+              <p className="mt-3 text-xs text-gray-500" role="status">
+                L&apos;inscription à la newsletter n&apos;est pas encore activée.
+              </p>
+            </div>
+          </section>
+
           <section className="bg-gray-50 py-12">
             <div className="container mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
               <div>
@@ -260,6 +339,7 @@ export default async function Home({
               </div>
             </div>
           </section>
+          </>
         )}
       </main>
     </div>

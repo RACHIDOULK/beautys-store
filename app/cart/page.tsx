@@ -14,7 +14,21 @@ export default function CartPage() {
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
+  const [couponCode, setCouponCode] = useState("");
+  const [appliedCoupon, setAppliedCoupon] = useState("");
+  const [couponMessage, setCouponMessage] = useState("");
   const router = useRouter();
+  const eligibleSubtotal = cart.reduce(
+    (total, item) =>
+      item.category === "Parfums" && item.is_bestseller
+        ? total + item.price * item.quantity
+        : total,
+    0,
+  );
+  const couponDiscount =
+    appliedCoupon === "BEAUTY5" && eligibleSubtotal > 0
+      ? Number((eligibleSubtotal * 0.05).toFixed(2))
+      : 0;
 
   const handleCheckout = async () => {
     if (!customerName.trim() || !phone.trim() || !address.trim() || !city.trim()) {
@@ -25,44 +39,69 @@ export default function CartPage() {
     setIsCheckingOut(true);
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession();
 
-      if (!user) {
+      if (!session) {
         alert("يجب عليك تسجيل الدخول أولاً لإتمام الطلب.");
         router.push("/login");
         return;
       }
 
-      const { data: order, error } = await supabase
-        .from("orders")
-        .insert([
-          {
-            user_id: user.id,
-            total_amount: cartTotal,
-            status: "pending",
-            customer_name: customerName.trim(),
-            phone: phone.trim(),
-            address: address.trim(),
-            city: city.trim(),
-          },
-        ])
-        .select()
-        .single();
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          items: cart.map(({ id, quantity }) => ({ id, quantity })),
+          customerName,
+          phone,
+          address,
+          city,
+          couponCode: couponDiscount > 0 ? appliedCoupon : null,
+        }),
+      });
+      const result = await response.json() as {
+        order?: { id?: string };
+        error?: string;
+      };
 
-      if (error) {
-        console.error("خطأ في حفظ الطلب:", error);
-        alert("حدث خطأ أثناء إتمام الطلب. يرجى المحاولة مرة أخرى.");
+      if (response.status === 401) {
+        alert(result.error ?? "يجب عليك تسجيل الدخول أولاً لإتمام الطلب.");
+        router.push("/login");
+        return;
+      }
+      if (!response.ok || !result.order?.id) {
+        alert(result.error ?? "حدث خطأ أثناء إتمام الطلب. يرجى المحاولة مرة أخرى.");
         return;
       }
 
       clearCart();
-      router.push(`/order-success/${order.id}`);
+      router.push(`/order-success/${result.order.id}`);
     } catch (error) {
       console.error("خطأ في إتمام الطلب:", error);
       alert("حدث خطأ أثناء إتمام الطلب. يرجى المحاولة مرة أخرى.");
     } finally {
       setIsCheckingOut(false);
     }
+  };
+
+  const applyCoupon = () => {
+    const normalizedCode = couponCode.trim().toUpperCase();
+    if (normalizedCode !== "BEAUTY5") {
+      setAppliedCoupon("");
+      setCouponMessage("رمز الخصم غير صالح.");
+      return;
+    }
+    if (eligibleSubtotal <= 0) {
+      setAppliedCoupon("");
+      setCouponMessage("ينطبق الرمز على منتجات Parfums المختارة فقط.");
+      return;
+    }
+
+    setAppliedCoupon(normalizedCode);
+    setCouponMessage("تم تطبيق خصم 5% على منتجات العطور المختارة.");
   };
 
   if (cart.length === 0) {
@@ -140,6 +179,12 @@ export default function CartPage() {
                 <span>Sous-total</span>
                 <span>{cartTotal.toFixed(2)} DH</span>
               </div>
+              {couponDiscount > 0 && (
+                <div className="flex justify-between text-sm text-green-700">
+                  <span>Réduction BEAUTY5</span>
+                  <span>-{couponDiscount.toFixed(2)} DH</span>
+                </div>
+              )}
               <div className="flex justify-between text-sm text-gray-600">
                 <span>Livraison</span>
                 <span className="text-green-600 font-medium">Gratuite</span>
@@ -148,7 +193,41 @@ export default function CartPage() {
 
             <div className="flex justify-between font-bold text-lg text-gray-900 mb-8">
               <span>Total</span>
-              <span>{cartTotal.toFixed(2)} DH</span>
+              <span>{(cartTotal - couponDiscount).toFixed(2)} DH</span>
+            </div>
+
+            <div className="mb-8">
+              <label htmlFor="coupon-code" className="block text-sm font-bold text-gray-900 mb-2">
+                Code promo
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="coupon-code"
+                  type="text"
+                  value={couponCode}
+                  onChange={(event) => {
+                    setCouponCode(event.target.value);
+                    setAppliedCoupon("");
+                    setCouponMessage("");
+                  }}
+                  placeholder="BEAUTY5"
+                  maxLength={32}
+                  className="min-w-0 flex-1 px-4 py-3 border border-gray-200 rounded-lg text-sm uppercase focus:outline-none focus:border-black transition-colors"
+                />
+                <button
+                  type="button"
+                  onClick={applyCoupon}
+                  className="px-4 py-3 border border-black rounded-lg text-xs font-bold uppercase tracking-wider hover:bg-black hover:text-white transition-colors"
+                >
+                  Appliquer
+                </button>
+              </div>
+              <p
+                className={`mt-2 text-xs ${appliedCoupon ? "text-green-700" : "text-gray-500"}`}
+                aria-live="polite"
+              >
+                {couponMessage || "5% sur une sélection de parfums."}
+              </p>
             </div>
 
             <div className="space-y-3 mb-8">

@@ -8,6 +8,8 @@ type CartItem = {
   name: string;
   price: number;
   image_url: string;
+  category: string | null;
+  is_bestseller: boolean;
   quantity: number;
 };
 

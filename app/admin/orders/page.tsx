@@ -17,6 +17,8 @@ type AdminOrder = {
   phone: string | null;
   address: string | null;
   city: string | null;
+  coupon_code: string | null;
+  discount_amount: number;
 };
 
 type OrdersApiResponse = {
@@ -196,7 +198,14 @@ export default function AdminOrdersPage() {
                         year: "numeric",
                       })}
                     </td>
-                    <td className="p-4 font-bold text-sm">{order.total_amount.toFixed(2)} DH</td>
+                    <td className="p-4 font-bold text-sm">
+                      {order.total_amount.toFixed(2)} DH
+                      {order.coupon_code && (
+                        <span className="block text-xs font-medium text-green-700">
+                          {order.coupon_code} · -{order.discount_amount.toFixed(2)} DH
+                        </span>
+                      )}
+                    </td>
                     <td className="p-4">{getStatusBadge(order.status)}</td>
                     <td className="p-4">
                       <select
