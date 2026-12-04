@@ -120,8 +120,8 @@ export default function AccountPage() {
             </div>
             <div className="border border-gray-200 rounded-lg p-6">
               <h3 className="font-bold mb-2">Programme de fidélité</h3>
-              <p className="text-sm text-gray-500 mb-4">Découvrez vos avantages.</p>
-              <button className="w-full border border-black py-2 text-sm font-bold hover:bg-black hover:text-white transition">En savoir plus</button>
+              <p className="text-xs text-gray-500 mb-4">Découvrez vos avantages exclusifs.</p>
+              <button className="w-full border border-black py-2 rounded-lg text-xs font-bold hover:bg-black hover:text-white transition uppercase tracking-widest">En savoir plus</button>
             </div>
           </div>
         </main>
