@@ -31,7 +31,7 @@ export async function GET(request: Request) {
   );
   const { data: orders, error } = await adminClient
     .from("orders")
-    .select("id, created_at, total_amount, status")
+    .select("id, created_at, total_amount, status, customer_name, phone, address, city")
     .order("created_at", { ascending: false });
 
   if (error) {

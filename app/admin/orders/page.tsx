@@ -13,6 +13,10 @@ type AdminOrder = {
   created_at: string;
   total_amount: number;
   status: string;
+  customer_name: string | null;
+  phone: string | null;
+  address: string | null;
+  city: string | null;
 };
 
 type OrdersApiResponse = {
@@ -158,10 +162,11 @@ export default function AdminOrdersPage() {
 
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[640px] text-left border-collapse">
+          <table className="w-full min-w-[820px] text-left border-collapse">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200 text-sm text-gray-600">
                 <th className="p-4 font-semibold">رقم الطلب</th>
+                <th className="p-4 font-semibold">معلومات التوصيل</th>
                 <th className="p-4 font-semibold">التاريخ</th>
                 <th className="p-4 font-semibold">المجموع</th>
                 <th className="p-4 font-semibold">الحالة</th>
@@ -171,12 +176,19 @@ export default function AdminOrdersPage() {
             <tbody>
               {orders.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="p-8 text-center text-gray-500">لا توجد طلبات حالياً.</td>
+                  <td colSpan={6} className="p-8 text-center text-gray-500">لا توجد طلبات حالياً.</td>
                 </tr>
               ) : (
                 orders.map((order) => (
                   <tr key={order.id} className="border-b border-gray-100 hover:bg-gray-50 transition">
                     <td className="p-4 font-medium text-sm">#{order.id.split("-")[0].toUpperCase()}</td>
+                    <td className="p-4 text-sm">
+                      <p className="font-bold">{order.customer_name || "—"}</p>
+                      <p className="text-gray-500">{order.phone || "—"}</p>
+                      <p className="text-gray-500 text-xs">
+                        {order.city || "—"} - {order.address || "—"}
+                      </p>
+                    </td>
                     <td className="p-4 text-sm text-gray-600">
                       {new Date(order.created_at).toLocaleDateString("fr-FR", {
                         day: "numeric",

@@ -10,41 +10,59 @@ import { useState } from "react";
 export default function CartPage() {
   const { cart, removeFromCart, updateQuantity, clearCart, cartTotal } = useCart();
   const [isCheckingOut, setIsCheckingOut] = useState(false);
+  const [customerName, setCustomerName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [city, setCity] = useState("");
   const router = useRouter();
 
   const handleCheckout = async () => {
+    if (!customerName.trim() || !phone.trim() || !address.trim() || !city.trim()) {
+      alert("يرجى ملء جميع معلومات التوصيل (الاسم، الهاتف، المدينة، العنوان).");
+      return;
+    }
+
     setIsCheckingOut(true);
 
-    const { data: { user } } = await supabase.auth.getUser();
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
 
-    if (!user) {
-      alert("يجب عليك تسجيل الدخول أولاً لإتمام الطلب.");
-      router.push("/login");
-      setIsCheckingOut(false);
-      return;
-    }
+      if (!user) {
+        alert("يجب عليك تسجيل الدخول أولاً لإتمام الطلب.");
+        router.push("/login");
+        return;
+      }
 
-    const { data: order, error } = await supabase
-      .from("orders")
-      .insert([
-        {
-          user_id: user.id,
-          total_amount: cartTotal,
-          status: "pending",
-        },
-      ])
-      .select()
-      .single();
+      const { data: order, error } = await supabase
+        .from("orders")
+        .insert([
+          {
+            user_id: user.id,
+            total_amount: cartTotal,
+            status: "pending",
+            customer_name: customerName.trim(),
+            phone: phone.trim(),
+            address: address.trim(),
+            city: city.trim(),
+          },
+        ])
+        .select()
+        .single();
 
-    if (error) {
-      console.error("خطأ في حفظ الطلب:", error);
+      if (error) {
+        console.error("خطأ في حفظ الطلب:", error);
+        alert("حدث خطأ أثناء إتمام الطلب. يرجى المحاولة مرة أخرى.");
+        return;
+      }
+
+      clearCart();
+      router.push(`/order-success/${order.id}`);
+    } catch (error) {
+      console.error("خطأ في إتمام الطلب:", error);
       alert("حدث خطأ أثناء إتمام الطلب. يرجى المحاولة مرة أخرى.");
+    } finally {
       setIsCheckingOut(false);
-      return;
     }
-
-    clearCart();
-    router.push(`/order-success/${order.id}`);
   };
 
   if (cart.length === 0) {
@@ -104,6 +122,49 @@ export default function CartPage() {
             <div className="border-t border-gray-200 pt-4 flex justify-between font-bold text-lg text-gray-900 mb-6">
               <span>Total</span>
               <span>{cartTotal.toFixed(2)} €</span>
+            </div>
+            <div className="space-y-3 mb-6 border-t border-gray-200 pt-4">
+              <h3 className="font-bold text-gray-900 mb-2">Informations de livraison</h3>
+              <input
+                type="text"
+                placeholder="Nom complet"
+                value={customerName}
+                onChange={(event) => setCustomerName(event.target.value)}
+                autoComplete="name"
+                maxLength={200}
+                className="w-full px-3 py-2 border rounded-lg text-sm"
+                required
+              />
+              <input
+                type="tel"
+                placeholder="Numéro de téléphone"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                autoComplete="tel"
+                maxLength={40}
+                className="w-full px-3 py-2 border rounded-lg text-sm"
+                required
+              />
+              <input
+                type="text"
+                placeholder="Ville (ex: Salé, Rabat)"
+                value={city}
+                onChange={(event) => setCity(event.target.value)}
+                autoComplete="address-level2"
+                maxLength={100}
+                className="w-full px-3 py-2 border rounded-lg text-sm"
+                required
+              />
+              <textarea
+                placeholder="Adresse complète"
+                value={address}
+                onChange={(event) => setAddress(event.target.value)}
+                autoComplete="street-address"
+                maxLength={1000}
+                className="w-full px-3 py-2 border rounded-lg text-sm"
+                rows={2}
+                required
+              />
             </div>
             <button
               onClick={handleCheckout}
