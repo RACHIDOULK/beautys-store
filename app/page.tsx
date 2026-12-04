@@ -1,65 +1,123 @@
 import Link from "next/link";
 import { Search, Heart } from "lucide-react";
-import HeroBanner from "@/components/HeroBanner";
 import ProductCard from "@/components/ProductCard";
 import CartLink from "@/components/CartLink";
 import UserNav from "@/components/UserNav";
 import { supabase } from "@/lib/supabase";
 import { Suspense } from "react";
 
+type Product = {
+  id: number;
+  brand: string;
+  name: string;
+  price: number;
+  old_price: number | null;
+  rating: number;
+  image_url: string;
+  category: string | null;
+};
+
 export const instant = false;
 
-async function ProductList({ search, category }: { search: string; category: string }) {
+async function getProducts(category?: string, search?: string, limit = 5) {
   let query = supabase.from("products").select("*");
 
-  if (search) {
-    query = query.or(`name.ilike.%${search}%,brand.ilike.%${search}%`);
-  }
   if (category) {
     query = query.eq("category", category);
   }
-
-  const { data: products, error } = await query;
-
-  if (error) {
-    console.error("خطأ في جلب المنتجات:", error);
-    return <p className="col-span-5 text-center py-10 text-red-500">حدث خطأ أثناء الاتصال بقاعدة البيانات</p>;
+  if (search) {
+    query = query.or(`name.ilike.%${search}%,brand.ilike.%${search}%`);
   }
 
-  if (!products || products.length === 0) {
+  return query.limit(limit).returns<Product[]>();
+}
+
+async function ProductSection({
+  title,
+  category,
+  search,
+  limit = 5,
+  showEmptyState = false,
+  id,
+}: {
+  title: string;
+  category?: string;
+  search?: string;
+  limit?: number;
+  showEmptyState?: boolean;
+  id?: string;
+}) {
+  const { data: products, error } = await getProducts(category, search, limit);
+
+  if (error) {
+    console.error(`Could not load products for "${title}":`, error.message);
     return (
-      <p className="col-span-5 text-center py-10 text-gray-500">
-        {search
-          ? <>لا توجد منتجات تطابق بحثك &quot;{search}&quot;.</>
-          : category
-            ? <>لا توجد منتجات في قسم &quot;{category}&quot;.</>
-            : "لا توجد منتجات حالياً."}
-      </p>
+      <section id={id} className="container mx-auto px-4 py-8 border-b border-gray-100">
+        <h2 className="text-xl md:text-2xl font-bold text-gray-900 mb-6">{title}</h2>
+        <p className="text-center py-10 text-red-500" role="alert">
+          حدث خطأ أثناء تحميل المنتجات.
+        </p>
+      </section>
     );
   }
 
+  if (products.length === 0 && !showEmptyState) {
+    return null;
+  }
+
   return (
-    <>
-      {products.map((product) => (
-        <ProductCard
-          key={product.id}
-          id={product.id}
-          brand={product.brand}
-          name={product.name}
-          price={product.price}
-          oldPrice={product.old_price}
-          rating={product.rating}
-          image={product.image_url}
-        />
-      ))}
-    </>
+    <section id={id} className="container mx-auto px-4 py-8 border-b border-gray-100">
+      <div className="flex items-center justify-between mb-6">
+        <h2 className="text-xl md:text-2xl font-bold text-gray-900">{title}</h2>
+        <Link
+          href={category ? `/?category=${encodeURIComponent(category)}` : "/"}
+          className="text-sm font-bold text-gray-900 underline hover:text-pink-600"
+        >
+          Voir tout
+        </Link>
+      </div>
+
+      {products.length === 0 ? (
+        <p className="text-center py-10 text-gray-500">Aucun produit ne correspond à votre recherche.</p>
+      ) : (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+          {products.map((product) => (
+            <ProductCard
+              key={product.id}
+              id={product.id}
+              brand={product.brand}
+              name={product.name}
+              price={product.price}
+              oldPrice={product.old_price}
+              rating={product.rating}
+              image={product.image_url}
+              badge={product.category}
+            />
+          ))}
+        </div>
+      )}
+    </section>
   );
 }
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ search?: string; category?: string }> }) {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    search?: string | string[];
+    category?: string | string[];
+  }>;
+}) {
   const resolvedParams = await searchParams;
-  const searchQuery = resolvedParams.search || "";
-  const categoryQuery = resolvedParams.category || "";
+  const searchQuery = typeof resolvedParams.search === "string" ? resolvedParams.search : "";
+  const categoryQuery = typeof resolvedParams.category === "string" ? resolvedParams.category : "";
+  const hasFilters = Boolean(searchQuery || categoryQuery);
+  const categoryFilter = categoryQuery && categoryQuery !== "Marques" ? categoryQuery : undefined;
+  const filteredTitle = searchQuery
+    ? `Résultats pour "${searchQuery}"`
+    : categoryQuery === "Marques"
+      ? "Les nouveautés marques"
+      : categoryQuery;
 
   return (
     <div className="min-h-screen bg-white">
@@ -67,32 +125,32 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
         Livraison offerte dès 300 DH d&apos;achat ✨
       </div>
 
-      <header className="bg-white border-b border-gray-100">
-        <div className="container mx-auto px-4 py-5 flex items-center justify-between gap-8">
-          <Link href="/" className="flex-shrink-0 flex flex-col items-center group">
-            <span className="font-[family-name:var(--font-el-messiri)] text-[#0c1f1c] text-3xl font-semibold tracking-wider leading-none group-hover:opacity-80 transition-opacity">
+      <header className="sticky top-0 z-50 border-b border-gray-100 bg-white">
+        <div className="container mx-auto px-4 py-4 flex items-center justify-between gap-4">
+          <Link href="/" className="flex-shrink-0 flex flex-col items-center">
+            <span className="font-[family-name:var(--font-el-messiri)] text-black text-3xl font-semibold tracking-wider leading-none">
               BEAUTYS
             </span>
-            <span className="font-[family-name:var(--font-el-messiri)] text-[#0c1f1c] text-[9px] font-medium tracking-[0.5em] leading-none mt-1 ml-1">
+            <span className="font-[family-name:var(--font-el-messiri)] text-black text-[9px] font-medium tracking-[0.5em] leading-none mt-1 ml-1">
               MOROCCO
             </span>
           </Link>
 
-          <form action="/" role="search" className="flex-1 max-w-xl relative hidden md:block">
+          <form action="/" role="search" className="flex-1 max-w-2xl relative hidden md:block">
             <input
               type="text"
               name="search"
               defaultValue={searchQuery}
               placeholder="Rechercher un produit, une marque..."
-              className="w-full bg-gray-50 border border-transparent rounded-full py-2.5 px-12 text-sm focus:outline-none focus:border-gray-200 focus:bg-white transition-all placeholder:text-gray-400"
+              className="w-full bg-gray-50 border border-gray-200 rounded-full py-2.5 px-12 text-sm focus:outline-none focus:border-black transition-all"
             />
             {categoryQuery && <input type="hidden" name="category" value={categoryQuery} />}
-            <Search className="absolute left-4 top-3 text-gray-400 w-4 h-4" strokeWidth={2} />
+            <Search className="absolute left-4 top-3 text-gray-500 w-4 h-4" aria-hidden="true" />
           </form>
 
-          <div className="flex items-center gap-6 text-gray-800">
+          <div className="flex items-center gap-6 text-black">
             <UserNav />
-            <Link href="#" className="flex flex-col items-center gap-1 text-[10px] font-medium uppercase tracking-wider hover:text-pink-600 transition">
+            <Link href="#" className="flex flex-col items-center gap-1 text-[10px] hover:text-pink-600">
               <Heart className="w-5 h-5" strokeWidth={1.5} />
               <span className="hidden md:block">Favoris</span>
             </Link>
@@ -100,40 +158,109 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
           </div>
         </div>
 
-        <nav className="border-t border-gray-50">
-          <ul className="container mx-auto px-4 py-4 flex items-center justify-center gap-10 text-[11px] font-bold text-gray-500 uppercase tracking-[0.15em]">
-            <li><Link href="/" className="hover:text-black transition-colors border-b-2 border-transparent hover:border-black pb-1">Nouveautés</Link></li>
-            <li><Link href="/?category=Parfums" className="hover:text-black transition-colors border-b-2 border-transparent hover:border-black pb-1">Parfums</Link></li>
-            <li><Link href="/?category=Maquillage" className="hover:text-black transition-colors border-b-2 border-transparent hover:border-black pb-1">Maquillage</Link></li>
-            <li><Link href="/?category=Soin" className="hover:text-black transition-colors border-b-2 border-transparent hover:border-black pb-1">Soin</Link></li>
-            <li><Link href="/?category=Cheveux" className="hover:text-black transition-colors border-b-2 border-transparent hover:border-black pb-1">Cheveux</Link></li>
-            <li><Link href="/?category=Marques" className="hover:text-black transition-colors border-b-2 border-transparent hover:border-black pb-1">Marques</Link></li>
-            <li className="text-pink-600 hover:text-pink-700 cursor-pointer pb-1">Black Friday</li>
+        <nav className="overflow-x-auto border-t border-gray-50">
+          <ul className="container mx-auto min-w-max px-4 py-3 flex items-center justify-center gap-6 md:gap-8 text-[11px] font-bold text-gray-700 uppercase tracking-wider">
+            <li><Link href="/" className="hover:text-pink-600">Nouveautés</Link></li>
+            <li><Link href="/?category=Parfums" className="hover:text-pink-600">Parfums</Link></li>
+            <li><Link href="/?category=Maquillage" className="hover:text-pink-600">Maquillage</Link></li>
+            <li><Link href="/?category=Soin" className="hover:text-pink-600">Soin</Link></li>
+            <li><Link href="/?category=Cheveux" className="hover:text-pink-600">Cheveux</Link></li>
+            <li><Link href="/?category=Marques" className="hover:text-pink-600">Marques</Link></li>
           </ul>
         </nav>
       </header>
 
       <main className="pb-20">
-        <HeroBanner />
-
-        <section className="container mx-auto px-4 mt-8">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-gray-900">
-              {searchQuery
-                ? `Résultats pour "${searchQuery}"`
-                : categoryQuery
-                  ? categoryQuery
-                  : "Les nouveautés marques"}
-            </h2>
-            {!searchQuery && !categoryQuery && <button className="text-sm font-bold text-pink-600 hover:underline">Voir tout</button>}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
-            <Suspense fallback={<p className="col-span-5 text-center py-10">جاري تحميل المنتجات...</p>}>
-              <ProductList search={searchQuery} category={categoryQuery} />
-            </Suspense>
+        <section className="container mx-auto px-4 py-6">
+          <div className="relative w-full h-[400px] md:h-[500px] rounded-lg overflow-hidden flex items-center bg-gray-100">
+            <div className="z-10 px-8 md:px-16 md:w-1/2">
+              <h1 className="text-3xl md:text-5xl font-bold text-gray-900 mb-4 leading-tight">
+                Offrez-vous l&apos;excellence
+              </h1>
+              <p className="text-gray-600 mb-6 text-sm md:text-base">
+                Découvrez nos coffrets exclusifs et nos best-sellers.
+              </p>
+              <Link
+                href="#catalog"
+                className="inline-block bg-white text-black border-2 border-black px-8 py-3 rounded-full font-bold text-sm hover:bg-black hover:text-white transition-colors"
+              >
+                Découvrir
+              </Link>
+            </div>
+            <div className="hidden md:block absolute right-0 top-0 h-full w-1/2">
+              <img
+                src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?q=80&w=1000&auto=format&fit=crop"
+                alt="Beauty products"
+                className="w-full h-full object-cover"
+              />
+            </div>
           </div>
         </section>
+
+        <Suspense fallback={<div className="text-center py-10">Chargement...</div>}>
+          {hasFilters ? (
+            <ProductSection
+              id="catalog"
+              title={filteredTitle}
+              category={categoryFilter}
+              search={searchQuery}
+              limit={10}
+              showEmptyState
+            />
+          ) : (
+            <>
+              <ProductSection
+                id="catalog"
+                title="Jusqu'à -25% : Soins et Maquillage"
+                category="Soin"
+              />
+              <ProductSection
+                title="Sélectionnés par nos conseillers beauté"
+                category="Parfums"
+              />
+              <ProductSection title="Les nouveautés marques" limit={10} />
+            </>
+          )}
+        </Suspense>
+
+        {!hasFilters && (
+          <section className="container mx-auto px-4 py-12 border-b border-gray-100 text-center">
+            <h2 className="text-2xl font-bold text-gray-900 mb-8">Les marques populaires</h2>
+            <div className="flex flex-wrap justify-center gap-8 opacity-50 grayscale hover:grayscale-0 transition duration-500">
+              <span className="text-2xl font-bold font-serif">CeraVe</span>
+              <span className="text-2xl font-bold font-serif">The Ordinary</span>
+              <span className="text-2xl font-bold font-serif">La Roche-Posay</span>
+              <span className="text-2xl font-bold font-serif">Cetaphil</span>
+            </div>
+          </section>
+        )}
+
+        {!hasFilters && (
+          <section className="bg-gray-50 py-12">
+            <div className="container mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+              <div>
+                <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm">🚚</div>
+                <h3 className="font-bold text-sm">Livraison offerte</h3>
+                <p className="text-xs text-gray-500 mt-1">Dès 300 DH d&apos;achat</p>
+              </div>
+              <div>
+                <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm">💳</div>
+                <h3 className="font-bold text-sm">Paiement sécurisé</h3>
+                <p className="text-xs text-gray-500 mt-1">À la livraison</p>
+              </div>
+              <div>
+                <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm">🔄</div>
+                <h3 className="font-bold text-sm">Retours faciles</h3>
+                <p className="text-xs text-gray-500 mt-1">Sous 14 jours</p>
+              </div>
+              <div>
+                <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm">🎁</div>
+                <h3 className="font-bold text-sm">Cadeaux</h3>
+                <p className="text-xs text-gray-500 mt-1">Emballage offert</p>
+              </div>
+            </div>
+          </section>
+        )}
       </main>
     </div>
   );

@@ -1,59 +1,54 @@
 import Link from "next/link";
-import { Mail, Phone, MapPin } from "lucide-react";
 
 export default function Footer() {
   return (
-    <footer className="bg-gray-50 border-t border-gray-100 mt-20 pt-12 pb-8">
-      <div className="container mx-auto px-4 grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+    <footer className="bg-black text-white mt-20">
+      <div className="container mx-auto px-4 py-16 grid grid-cols-2 md:grid-cols-4 gap-8">
         <div>
-          <h3 className="text-lg font-bold text-gray-900 mb-4 font-serif tracking-widest">BEAUTYS</h3>
-          <p className="text-sm text-gray-500 leading-relaxed">
-            Votre destination beauté au Maroc. Des produits authentiques, sélectionnés avec soin pour sublimer votre peau.
-          </p>
-        </div>
-
-        <div>
-          <h4 className="font-bold text-gray-900 mb-4">Liens rapides</h4>
-          <ul className="space-y-2 text-sm text-gray-600">
-            <li><Link href="/" className="hover:text-pink-600">Accueil</Link></li>
-            <li><Link href="/?category=Soin" className="hover:text-pink-600">Soins</Link></li>
-            <li><Link href="/?category=Parfums" className="hover:text-pink-600">Parfums</Link></li>
-            <li><Link href="/cart" className="hover:text-pink-600">Mon Panier</Link></li>
+          <h2 className="font-bold text-sm mb-4 uppercase tracking-wider">Aide</h2>
+          <ul className="space-y-2 text-xs text-gray-400">
+            <li><Link href="#" className="hover:text-white transition">FAQ</Link></li>
+            <li><Link href="#" className="hover:text-white transition">Moyens de paiement</Link></li>
+            <li><Link href="#" className="hover:text-white transition">Conditions de livraison</Link></li>
+            <li><Link href="#" className="hover:text-white transition">Retourner un produit</Link></li>
           </ul>
         </div>
 
         <div>
-          <h4 className="font-bold text-gray-900 mb-4">Aide</h4>
-          <ul className="space-y-2 text-sm text-gray-600">
-            <li><Link href="#" className="hover:text-pink-600">Politique de retour</Link></li>
-            <li><Link href="#" className="hover:text-pink-600">Livraison &amp; Paiement</Link></li>
-            <li><Link href="#" className="hover:text-pink-600">Conditions générales</Link></li>
-            <li><Link href="#" className="hover:text-pink-600">FAQ</Link></li>
+          <h2 className="font-bold text-sm mb-4 uppercase tracking-wider">Mon Compte</h2>
+          <ul className="space-y-2 text-xs text-gray-400">
+            <li><Link href="/account" className="hover:text-white transition">Mon compte</Link></li>
+            <li><Link href="/account" className="hover:text-white transition">Mes commandes</Link></li>
+            <li><Link href="#" className="hover:text-white transition">Mes favoris</Link></li>
           </ul>
         </div>
 
         <div>
-          <h4 className="font-bold text-gray-900 mb-4">Contact</h4>
-          <ul className="space-y-3 text-sm text-gray-600">
-            <li className="flex items-center gap-2">
-              <Phone className="w-4 h-4 text-pink-600" />
-              <span>+212 6 95 33 88 01</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <Mail className="w-4 h-4 text-pink-600" />
-              <span>contact@beautys.ma</span>
-            </li>
-            <li className="flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-pink-600" />
-              <span>Salé, Maroc</span>
-            </li>
+          <h2 className="font-bold text-sm mb-4 uppercase tracking-wider">À propos</h2>
+          <ul className="space-y-2 text-xs text-gray-400">
+            <li><Link href="#" className="hover:text-white transition">Qui sommes-nous ?</Link></li>
+            <li><Link href="#" className="hover:text-white transition">Nos engagements</Link></li>
+            <li><Link href="#" className="hover:text-white transition">Nos magasins</Link></li>
           </ul>
+        </div>
+
+        <div>
+          <h2 className="font-bold text-sm mb-4 uppercase tracking-wider">Contact</h2>
+          <ul className="space-y-2 text-xs text-gray-400">
+            <li><a href="mailto:contact@beautys.ma" className="hover:text-white transition">contact@beautys.ma</a></li>
+            <li><a href="tel:+212695338801" className="hover:text-white transition">+212 6 95 33 88 01</a></li>
+            <li>Salé, Maroc</li>
+          </ul>
+          <div className="flex gap-4 mt-6 text-xs text-gray-300" aria-label="Réseaux sociaux">
+            <span className="w-8 h-8 bg-gray-800 rounded-full flex items-center justify-center" aria-label="Facebook">f</span>
+            <span className="w-8 h-8 bg-gray-800 rounded-full flex items-center justify-center" aria-label="LinkedIn">in</span>
+            <span className="w-8 h-8 bg-gray-800 rounded-full flex items-center justify-center" aria-label="Instagram">ig</span>
+          </div>
         </div>
       </div>
 
-      <div className="container mx-auto px-4 border-t border-gray-200 pt-6 text-center text-xs text-gray-400 flex flex-col md:flex-row justify-between items-center">
-        <p>© 2026 Beautys Morocco. Tous droits réservés.</p>
-        <p className="mt-2 md:mt-0">Paiement à la livraison disponible 🇲🇦</p>
+      <div className="border-t border-gray-800 py-6 text-center text-[10px] text-gray-500">
+        <p>© 2026 Beautys Morocco. Tous droits réservés. Fait avec passion au Maroc 🇲🇦</p>
       </div>
     </footer>
   );
