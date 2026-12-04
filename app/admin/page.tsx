@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { Package } from "lucide-react";
 
 type AdminApiResponse = {
   email?: string;
@@ -138,8 +140,16 @@ export default function AdminPage() {
 
   return (
     <div className="container mx-auto px-4 py-12 max-w-2xl">
-      <h1 className="text-3xl font-bold text-gray-900 mb-2">لوحة تحكم المدير</h1>
-      <p className="text-gray-600 mb-8">مرحباً بك، {adminEmail}</p>
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">لوحة تحكم المدير</h1>
+          <p className="text-gray-600">مرحباً بك، {adminEmail}</p>
+        </div>
+        <Link href="/admin/orders" className="bg-black text-white px-6 py-2 rounded-lg font-bold hover:bg-gray-800 transition flex items-center gap-2">
+          <Package className="w-5 h-5" />
+          إدارة الطلبات
+        </Link>
+      </div>
 
       <div className="bg-white p-8 rounded-2xl border border-gray-200 shadow-sm">
         <h2 className="text-xl font-bold mb-6 text-gray-800">إضافة منتج جديد</h2>
