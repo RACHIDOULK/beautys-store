@@ -15,21 +15,40 @@ type Product = {
   rating: number;
   image_url: string;
   category: string | null;
-  is_bestseller: boolean;
+  is_bestseller?: boolean;
 };
+
+type SkinConcern = "acne" | "dry-skin";
 
 export const instant = false;
 
-async function getProducts(category?: string, search?: string, limit = 5) {
+async function getProducts(
+  category?: string,
+  search?: string,
+  limit = 5,
+  brand?: string,
+  concern?: SkinConcern,
+) {
   let query = supabase.from("products").select("*");
 
   if (category) {
     query = query.eq("category", category);
   }
+  if (brand) {
+    query = query.eq("brand", brand);
+  }
   if (search) {
     query = query.or(`name.ilike.%${search}%,brand.ilike.%${search}%`);
   }
-
+  if (concern === "acne") {
+    query = query.or(
+      "name.ilike.%acné%,name.ilike.%acne%,description.ilike.%acné%,description.ilike.%acne%,description.ilike.%bouton%",
+    );
+  } else if (concern === "dry-skin") {
+    query = query.or(
+      "name.ilike.%sèche%,name.ilike.%seche%,description.ilike.%sèche%,description.ilike.%seche%,description.ilike.%dry skin%",
+    );
+  }
   return query.limit(limit).returns<Product[]>();
 }
 
@@ -37,6 +56,8 @@ async function ProductSection({
   title,
   category,
   search,
+  brand,
+  concern,
   limit = 5,
   showEmptyState = false,
   id,
@@ -44,11 +65,19 @@ async function ProductSection({
   title: string;
   category?: string;
   search?: string;
+  brand?: string;
+  concern?: SkinConcern;
   limit?: number;
   showEmptyState?: boolean;
   id?: string;
 }) {
-  const { data: products, error } = await getProducts(category, search, limit);
+  const { data: products, error } = await getProducts(
+    category,
+    search,
+    limit,
+    brand,
+    concern,
+  );
 
   if (error) {
     console.error(`Could not load products for "${title}":`, error.message);
@@ -66,12 +95,21 @@ async function ProductSection({
     return null;
   }
 
+  const viewAllParams = new URLSearchParams();
+  if (category) viewAllParams.set("category", category);
+  if (brand) viewAllParams.set("brand", brand);
+  if (concern) viewAllParams.set("concern", concern);
+  if (search) viewAllParams.set("search", search);
+  const viewAllHref = viewAllParams.toString()
+    ? `/?${viewAllParams.toString()}`
+    : "/";
+
   return (
     <section id={id} className="container mx-auto px-4 py-8 border-b border-gray-100">
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-xl md:text-2xl font-bold text-gray-900">{title}</h2>
         <Link
-          href={category ? `/?category=${encodeURIComponent(category)}` : "/"}
+          href={viewAllHref}
           className="text-sm font-bold text-gray-900 underline hover:text-pink-600"
         >
           Voir tout
@@ -93,8 +131,8 @@ async function ProductSection({
               rating={product.rating}
               image={product.image_url}
               category={product.category}
-              isBestseller={product.is_bestseller}
-              badge={product.is_bestseller ? "BEAUTY5 -5%" : product.category}
+              isBestseller={product.is_bestseller === true}
+              badge={product.is_bestseller === true ? "BEAUTY5 -5%" : product.category}
             />
           ))}
         </div>
@@ -109,23 +147,33 @@ export default async function Home({
   searchParams: Promise<{
     search?: string | string[];
     category?: string | string[];
+    brand?: string | string[];
+    concern?: string | string[];
   }>;
 }) {
   const resolvedParams = await searchParams;
   const searchQuery = typeof resolvedParams.search === "string" ? resolvedParams.search : "";
   const categoryQuery = typeof resolvedParams.category === "string" ? resolvedParams.category : "";
-  const hasFilters = Boolean(searchQuery || categoryQuery);
+  const brandQuery = typeof resolvedParams.brand === "string" ? resolvedParams.brand : "";
+  const concernQuery = typeof resolvedParams.concern === "string" ? resolvedParams.concern : "";
+  const concernFilter: SkinConcern | undefined =
+    concernQuery === "acne" || concernQuery === "dry-skin" ? concernQuery : undefined;
+  const hasFilters = Boolean(
+    searchQuery || categoryQuery || brandQuery || concernFilter,
+  );
   const categoryFilter = categoryQuery && categoryQuery !== "Marques" ? categoryQuery : undefined;
-  const filteredTitle = searchQuery
-    ? `Résultats pour "${searchQuery}"`
-    : categoryQuery === "Marques"
-      ? "Les nouveautés marques"
-      : categoryQuery;
+  let filteredTitle = categoryQuery === "Marques" ? "Les nouveautés marques" : categoryQuery;
+  if (concernFilter === "acne") filteredTitle = "Soins anti-imperfections";
+  if (concernFilter === "dry-skin") filteredTitle = "Soins pour peau sèche";
+  if (brandQuery) filteredTitle = brandQuery;
+  if (searchQuery) filteredTitle = `Résultats pour "${searchQuery}"`;
 
   return (
     <div className="min-h-screen bg-white">
       <div className="bg-black py-2.5 text-center text-[10px] font-medium uppercase tracking-[0.2em] text-white md:text-xs">
-        Livraison offerte dès 300 DH • -5% avec BEAUTY5 sur une sélection de parfums ✨
+        <span>🚚 Livraison partout au Maroc</span>
+        <span className="hidden px-2 md:inline">|</span>
+        <span className="hidden md:inline">💰 Paiement à la livraison (Cash)</span>
       </div>
 
       <header className="sticky top-0 z-50 border-b border-gray-100 bg-white">
@@ -144,10 +192,12 @@ export default async function Home({
               type="text"
               name="search"
               defaultValue={searchQuery}
-              placeholder="Rechercher un produit, une marque..."
+              placeholder="Rechercher un produit (CeraVe, The Ordinary...)"
               className="w-full rounded-full border border-gray-200 bg-gray-50 px-12 py-2.5 text-sm transition-all focus:border-black focus:outline-none"
             />
             {categoryQuery && <input type="hidden" name="category" value={categoryQuery} />}
+            {brandQuery && <input type="hidden" name="brand" value={brandQuery} />}
+            {concernFilter && <input type="hidden" name="concern" value={concernFilter} />}
             <Search className="absolute left-4 top-3 h-4 w-4 text-gray-500" aria-hidden="true" />
           </form>
 
@@ -169,35 +219,28 @@ export default async function Home({
             <li className="relative">
               <details className="group">
                 <summary className="flex cursor-pointer list-none select-none items-center gap-1 pb-2 transition-colors hover:text-pink-600 [&::-webkit-details-marker]:hidden">
-                  Parfums
+                  Soin Visage
                   <ChevronDown className="h-3 w-3" aria-hidden="true" />
                 </summary>
-                <div className="absolute left-1/2 top-full z-[60] mt-1 hidden w-48 -translate-x-1/2 rounded-md border border-gray-100 bg-white p-4 shadow-xl group-hover:block group-focus-within:block group-open:block">
+                <div className="absolute left-1/2 top-full z-[60] mt-1 hidden w-64 -translate-x-1/2 rounded-md border border-gray-100 bg-white p-5 shadow-2xl group-hover:block group-focus-within:block group-open:block">
                   <ul className="space-y-3 text-xs font-medium normal-case tracking-normal text-gray-600">
-                    <li><Link href="/?category=Parfums" className="hover:text-black hover:underline">Parfums Femme</Link></li>
-                    <li><Link href="/?category=Parfums" className="hover:text-black hover:underline">Parfums Homme</Link></li>
-                    <li><Link href="/?category=Parfums" className="hover:text-black hover:underline">Coffrets Cadeaux</Link></li>
-                  </ul>
-                </div>
-              </details>
-            </li>
-            <li className="relative">
-              <details className="group">
-                <summary className="flex cursor-pointer list-none select-none items-center gap-1 pb-2 transition-colors hover:text-pink-600 [&::-webkit-details-marker]:hidden">
-                  Maquillage
-                  <ChevronDown className="h-3 w-3" aria-hidden="true" />
-                </summary>
-                <div className="absolute left-1/2 top-full z-[60] mt-1 hidden w-48 -translate-x-1/2 rounded-md border border-gray-100 bg-white p-4 shadow-xl group-hover:block group-focus-within:block group-open:block">
-                  <ul className="space-y-3 text-xs font-medium normal-case tracking-normal text-gray-600">
-                    <li><Link href="/?category=Maquillage" className="hover:text-black hover:underline">Teint</Link></li>
-                    <li><Link href="/?category=Maquillage" className="hover:text-black hover:underline">Yeux</Link></li>
-                    <li><Link href="/?category=Maquillage" className="hover:text-black hover:underline">Lèvres</Link></li>
+                    <li className="mb-2 text-[10px] font-bold uppercase tracking-wider text-black">
+                      Par Marque
+                    </li>
+                    <li><Link href="/?category=Soin&brand=CeraVe" className="hover:text-pink-600 hover:underline">CeraVe</Link></li>
+                    <li><Link href="/?category=Soin&brand=The%20Ordinary" className="hover:text-pink-600 hover:underline">The Ordinary</Link></li>
+                    <li><Link href="/?category=Soin&brand=La%20Roche-Posay" className="hover:text-pink-600 hover:underline">La Roche-Posay</Link></li>
+                    <li className="mb-2 mt-4 text-[10px] font-bold uppercase tracking-wider text-black">
+                      Par Problème
+                    </li>
+                    <li><Link href="/?category=Soin&concern=acne" className="hover:text-pink-600 hover:underline">Acné &amp; Boutons</Link></li>
+                    <li><Link href="/?category=Soin&concern=dry-skin" className="hover:text-pink-600 hover:underline">Peau Sèche</Link></li>
                   </ul>
                 </div>
               </details>
             </li>
             <li className="pb-2">
-              <Link href="/?category=Soin" className="transition-colors hover:text-pink-600">Soin</Link>
+              <Link href="/?category=Maquillage" className="transition-colors hover:text-pink-600">Maquillage</Link>
             </li>
             <li className="pb-2">
               <Link href="/?category=Cheveux" className="transition-colors hover:text-pink-600">Cheveux</Link>
@@ -206,84 +249,42 @@ export default async function Home({
               <Link href="/?category=Marques" className="transition-colors hover:text-pink-600">Marques</Link>
             </li>
             <li className="pb-2 font-extrabold text-red-600 transition-colors hover:text-red-700">
-              <Link href="/#black-friday">Black Friday</Link>
+              <Link href="/?category=Parfums">Promotions</Link>
             </li>
           </ul>
         </nav>
       </header>
 
       <main className="pb-20">
-        <section id="black-friday" className="container mx-auto px-4 py-6">
-          <div className="relative w-full h-[400px] md:h-[500px] rounded-lg overflow-hidden flex items-center bg-gray-100">
-            <div className="z-10 px-8 md:px-16 md:w-1/2">
-              <span className="inline-block mb-4 rounded-sm bg-black px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
-                Black Friday
-              </span>
-              <h1 className="text-3xl md:text-5xl font-bold text-gray-900 mb-4 leading-tight">
-                Jusqu&apos;à <span className="text-pink-600">-30%</span>
-                <br />
-                sur la beauté
-              </h1>
-              <p className="text-gray-600 mb-6 text-sm md:text-base">
-                Profitez bientôt de nos offres Black Friday. En attendant, utilisez BEAUTY5
-                sur une sélection de parfums.
-              </p>
-              <Link
-                href="#catalog"
-                className="inline-block rounded-full bg-black px-8 py-3 text-sm font-bold text-white transition-colors hover:bg-gray-800"
-              >
-                Découvrir
-              </Link>
-            </div>
-            <div className="hidden md:block absolute right-0 top-0 h-full w-1/2">
-              <img
-                src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?q=80&w=1000&auto=format&fit=crop"
-                alt="Beauty products"
-                className="w-full h-full object-cover"
-              />
-            </div>
-          </div>
-        </section>
-
         {!hasFilters && (
-          <section className="container mx-auto px-4 pb-10">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <Link
-                href="/?category=Parfums"
-                className="group relative h-48 overflow-hidden rounded-lg bg-gray-100"
-              >
+          <section className="container mx-auto px-4 py-6">
+            <div className="relative flex h-[400px] w-full items-center overflow-hidden rounded-lg bg-[#f8f8f8] md:h-[500px]">
+              <div className="z-10 px-8 md:w-1/2 md:px-16">
+                <span className="mb-4 inline-block rounded-sm bg-black px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+                  Nouveautés
+                </span>
+                <h1 className="mb-4 text-4xl font-bold leading-tight text-gray-900 md:text-6xl">
+                  Le meilleur de la
+                  <br />
+                  <span className="text-pink-600">Beauté</span> mondiale
+                </h1>
+                <p className="mb-8 text-sm text-gray-600 md:text-base">
+                  CeraVe, The Ordinary, La Roche-Posay... 100% authentique.
+                </p>
+                <Link
+                  href="#catalog"
+                  className="inline-block rounded-full bg-black px-8 py-3 text-sm font-bold text-white transition-colors hover:bg-gray-800"
+                >
+                  Découvrir
+                </Link>
+              </div>
+              <div className="absolute right-0 top-0 hidden h-full w-1/2 md:block">
                 <img
-                  src="https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=800&auto=format&fit=crop"
-                  alt="Coffrets beauté"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  src="https://images.unsplash.com/photo-1620916566398-39f1143ab7be?q=80&w=1000&auto=format&fit=crop"
+                  alt="Produits de beauté"
+                  className="h-full w-full object-cover"
                 />
-                <div className="absolute inset-0 flex flex-col justify-center bg-black/20 p-8">
-                  <h2 className="mb-2 text-xl font-bold text-white">Idées cadeaux</h2>
-                  <p className="mb-4 text-xs text-white">Découvrez nos coffrets exclusifs</p>
-                  <span className="w-max rounded-full bg-white px-6 py-2 text-xs font-bold text-black">
-                    Découvrir
-                  </span>
-                </div>
-              </Link>
-              <Link
-                href="/?category=Parfums"
-                className="group relative h-48 overflow-hidden rounded-lg bg-gray-100"
-              >
-                <img
-                  src="https://images.unsplash.com/photo-1620916566398-39f1143ab7be?q=80&w=800&auto=format&fit=crop"
-                  alt="Sélection de soins et parfums"
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div className="absolute inset-0 flex flex-col justify-center bg-black/20 p-8">
-                  <h2 className="mb-2 text-xl font-bold text-white">Nos best-sellers</h2>
-                  <p className="mb-4 text-xs text-white">
-                    Découvrez les produits sélectionnés par nos conseillers
-                  </p>
-                  <span className="w-max rounded-full bg-white px-6 py-2 text-xs font-bold text-black">
-                    Découvrir
-                  </span>
-                </div>
-              </Link>
+              </div>
             </div>
           </section>
         )}
@@ -295,6 +296,8 @@ export default async function Home({
               title={filteredTitle}
               category={categoryFilter}
               search={searchQuery}
+              brand={brandQuery || undefined}
+              concern={concernFilter}
               limit={10}
               showEmptyState
             />
@@ -302,12 +305,14 @@ export default async function Home({
             <>
               <ProductSection
                 id="catalog"
-                title="Jusqu'à -25% : Soins et Maquillage"
+                title="Les incontournables CeraVe"
                 category="Soin"
+                brand="CeraVe"
               />
               <ProductSection
-                title="Sélectionnés par nos conseillers beauté"
-                category="Parfums"
+                title="La sélection The Ordinary"
+                category="Soin"
+                brand="The Ordinary"
               />
               <ProductSection title="Les nouveautés marques" limit={10} />
             </>
@@ -315,70 +320,30 @@ export default async function Home({
         </Suspense>
 
         {!hasFilters && (
-          <>
-          <section className="container mx-auto px-4 py-12 border-b border-gray-100 text-center">
-            <h2 className="text-2xl font-bold text-gray-900 mb-8">Les marques populaires</h2>
-            <div className="flex flex-wrap justify-center gap-8 opacity-50 grayscale hover:grayscale-0 transition duration-500">
-              <span className="text-2xl font-bold font-serif">CeraVe</span>
-              <span className="text-2xl font-bold font-serif">The Ordinary</span>
-              <span className="text-2xl font-bold font-serif">La Roche-Posay</span>
-              <span className="text-2xl font-bold font-serif">Cetaphil</span>
-            </div>
-          </section>
-
-          <section className="bg-gray-50 py-16">
-            <div className="container mx-auto max-w-3xl px-4 text-center">
-              <h2 className="mb-2 text-2xl font-bold text-gray-900">Newsletter beauté</h2>
-              <p className="mb-6 text-sm text-gray-500">
-                Recevez nos nouveautés, actualités et offres beauté par email.
-              </p>
-              <div className="flex flex-col justify-center gap-2 sm:flex-row">
-                <input
-                  type="email"
-                  placeholder="Votre adresse email"
-                  aria-label="Votre adresse email"
-                  disabled
-                  className="w-full rounded-md border border-gray-300 px-6 py-3 text-sm disabled:cursor-not-allowed disabled:bg-gray-100 sm:w-80"
-                />
-                <button
-                  type="button"
-                  disabled
-                  className="rounded-md bg-black px-8 py-3 text-sm font-bold text-white opacity-50"
-                >
-                  Bientôt disponible
-                </button>
-              </div>
-              <p className="mt-3 text-xs text-gray-500" role="status">
-                L&apos;inscription à la newsletter n&apos;est pas encore activée.
-              </p>
-            </div>
-          </section>
-
-          <section className="bg-gray-50 py-12">
-            <div className="container mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+          <section className="mt-10 bg-gray-50 py-12">
+            <div className="container mx-auto grid grid-cols-2 gap-6 px-4 text-center md:grid-cols-4">
               <div>
-                <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm">🚚</div>
-                <h3 className="font-bold text-sm">Livraison offerte</h3>
-                <p className="text-xs text-gray-500 mt-1">Dès 300 DH d&apos;achat</p>
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white text-xl shadow-sm">🇲🇦</div>
+                <h2 className="text-sm font-bold">Livraison 24h-48h</h2>
+                <p className="mt-1 text-xs text-gray-500">Partout au Maroc</p>
               </div>
               <div>
-                <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm">💳</div>
-                <h3 className="font-bold text-sm">Paiement sécurisé</h3>
-                <p className="text-xs text-gray-500 mt-1">À la livraison</p>
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white text-xl shadow-sm">💵</div>
+                <h2 className="text-sm font-bold">Paiement à la livraison</h2>
+                <p className="mt-1 text-xs text-gray-500">Payez en espèces</p>
               </div>
               <div>
-                <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm">🔄</div>
-                <h3 className="font-bold text-sm">Retours faciles</h3>
-                <p className="text-xs text-gray-500 mt-1">Sous 14 jours</p>
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white text-xl shadow-sm">✅</div>
+                <h2 className="text-sm font-bold">100% Authentique</h2>
+                <p className="mt-1 text-xs text-gray-500">Produits originaux</p>
               </div>
               <div>
-                <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center mx-auto mb-3 shadow-sm">🎁</div>
-                <h3 className="font-bold text-sm">Cadeaux</h3>
-                <p className="text-xs text-gray-500 mt-1">Emballage offert</p>
+                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-white text-xl shadow-sm">💬</div>
+                <h2 className="text-sm font-bold">Support WhatsApp</h2>
+                <p className="mt-1 text-xs text-gray-500">7j/7</p>
               </div>
             </div>
           </section>
-          </>
         )}
       </main>
     </div>
