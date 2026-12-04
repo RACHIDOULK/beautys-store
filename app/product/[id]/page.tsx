@@ -47,9 +47,9 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           </div>
 
           <div className="flex items-end gap-3 mb-6">
-            <span className="text-3xl font-bold text-gray-900">{product.price} €</span>
+            <span className="text-3xl font-bold text-gray-900">{product.price} DH</span>
             {product.old_price && (
-              <span className="text-xl text-gray-400 line-through mb-1">{product.old_price} €</span>
+              <span className="text-xl text-gray-400 line-through mb-1">{product.old_price} DH</span>
             )}
           </div>
 

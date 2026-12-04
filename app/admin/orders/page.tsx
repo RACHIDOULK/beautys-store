@@ -196,7 +196,7 @@ export default function AdminOrdersPage() {
                         year: "numeric",
                       })}
                     </td>
-                    <td className="p-4 font-bold text-sm">{order.total_amount.toFixed(2)} €</td>
+                    <td className="p-4 font-bold text-sm">{order.total_amount.toFixed(2)} DH</td>
                     <td className="p-4">{getStatusBadge(order.status)}</td>
                     <td className="p-4">
                       <select

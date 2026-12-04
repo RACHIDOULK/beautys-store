@@ -90,7 +90,7 @@ export default function CartPage() {
               <div className="flex-1">
                 <p className="text-xs font-bold text-gray-500 uppercase">{item.brand}</p>
                 <h3 className="font-medium text-gray-800">{item.name}</h3>
-                <p className="text-pink-600 font-bold mt-1">{item.price} €</p>
+                <p className="text-pink-600 font-bold mt-1">{item.price} DH</p>
               </div>
 
               <div className="flex items-center border border-gray-200 rounded-lg">
@@ -99,7 +99,7 @@ export default function CartPage() {
                 <button onClick={() => updateQuantity(item.id, item.quantity + 1)} className="px-3 py-1 hover:bg-gray-50">+</button>
               </div>
 
-              <p className="font-bold text-gray-900 w-20 text-right">{item.price * item.quantity} €</p>
+              <p className="font-bold text-gray-900 w-20 text-right">{item.price * item.quantity} DH</p>
 
               <button onClick={() => removeFromCart(item.id)} className="text-gray-400 hover:text-red-500 transition ml-4">
                 <Trash2 className="w-5 h-5" />
@@ -113,7 +113,7 @@ export default function CartPage() {
             <h2 className="text-xl font-bold text-gray-900 mb-4">Résumé de la commande</h2>
             <div className="flex justify-between mb-2 text-gray-600">
               <span>Sous-total</span>
-              <span>{cartTotal.toFixed(2)} €</span>
+              <span>{cartTotal.toFixed(2)} DH</span>
             </div>
             <div className="flex justify-between mb-4 text-gray-600">
               <span>Livraison</span>
@@ -121,7 +121,7 @@ export default function CartPage() {
             </div>
             <div className="border-t border-gray-200 pt-4 flex justify-between font-bold text-lg text-gray-900 mb-6">
               <span>Total</span>
-              <span>{cartTotal.toFixed(2)} €</span>
+              <span>{cartTotal.toFixed(2)} DH</span>
             </div>
             <div className="space-y-3 mb-6 border-t border-gray-200 pt-4">
               <h3 className="font-bold text-gray-900 mb-2">Informations de livraison</h3>

@@ -64,7 +64,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   return (
     <div className="min-h-screen bg-white">
       <div className="bg-pink-50 text-center py-2 text-xs font-medium text-pink-600">
-        Livraison offerte dès 49€ d&apos;achat ✨ (توصيل مجاني)
+        Livraison offerte dès 49 DH d&apos;achat ✨ (توصيل مجاني)
       </div>
 
       <header className="border-b border-gray-100">

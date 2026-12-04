@@ -102,7 +102,7 @@ export default function AccountPage() {
                       <p className="text-xs text-gray-500">{new Date(order.created_at).toLocaleDateString('fr-FR')}</p>
                     </div>
                     <div className="text-right">
-                      <p className="font-bold">{order.total_amount.toFixed(2)} €</p>
+                      <p className="font-bold">{order.total_amount.toFixed(2)} DH</p>
                       <span className="text-xs text-yellow-600 bg-yellow-50 px-2 py-1 rounded">En attente</span>
                     </div>
                   </div>

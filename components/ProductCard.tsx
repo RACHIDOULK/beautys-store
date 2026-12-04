@@ -49,8 +49,8 @@ export default function ProductCard({ id, brand, name, price, oldPrice, image, r
 
         {/* السعر */}
         <div className="mt-auto flex items-end gap-2">
-          <span className="text-lg font-bold text-gray-900">{price} €</span>
-          {oldPrice && <span className="text-sm text-gray-400 line-through mb-0.5">{oldPrice} €</span>}
+          <span className="text-lg font-bold text-gray-900">{price} DH</span>
+          {oldPrice && <span className="text-sm text-gray-400 line-through mb-0.5">{oldPrice} DH</span>}
         </div>
 
         {/* زر الإضافة للسلة */}

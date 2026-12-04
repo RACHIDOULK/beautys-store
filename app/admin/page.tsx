@@ -174,11 +174,11 @@ export default function AdminPage() {
 
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">السعر (€)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">السعر (DH)</label>
               <input type="number" step="0.01" required value={formData.price} onChange={(e) => setFormData({...formData, price: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder="99" />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">السعر القديم (€)</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">السعر القديم (DH)</label>
               <input type="number" step="0.01" value={formData.old_price} onChange={(e) => setFormData({...formData, old_price: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder="129" />
             </div>
             <div>
