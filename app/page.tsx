@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Search, Heart } from "lucide-react";
+import { Search, Heart, ChevronDown } from "lucide-react";
 import ProductCard from "@/components/ProductCard";
 import CartLink from "@/components/CartLink";
 import UserNav from "@/components/UserNav";
@@ -124,36 +124,36 @@ export default async function Home({
 
   return (
     <div className="min-h-screen bg-white">
-      <div className="bg-[#0c1f1c] text-white text-[10px] font-medium tracking-[0.2em] uppercase py-2.5 text-center">
+      <div className="bg-black py-2.5 text-center text-[10px] font-medium uppercase tracking-[0.2em] text-white md:text-xs">
         Livraison offerte dès 300 DH • -5% avec BEAUTY5 sur une sélection de parfums ✨
       </div>
 
       <header className="sticky top-0 z-50 border-b border-gray-100 bg-white">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between gap-4">
+        <div className="container mx-auto flex items-center justify-between gap-4 px-4 py-5">
           <Link href="/" className="flex-shrink-0 flex flex-col items-center">
-            <span className="font-[family-name:var(--font-el-messiri)] text-black text-3xl font-semibold tracking-wider leading-none">
+            <span className="font-[family-name:var(--font-el-messiri)] text-3xl font-semibold leading-none tracking-wider text-black md:text-4xl">
               BEAUTYS
             </span>
-            <span className="font-[family-name:var(--font-el-messiri)] text-black text-[9px] font-medium tracking-[0.5em] leading-none mt-1 ml-1">
+            <span className="ml-1 mt-1 font-[family-name:var(--font-el-messiri)] text-[9px] font-medium leading-none tracking-[0.5em] text-black">
               MOROCCO
             </span>
           </Link>
 
-          <form action="/" role="search" className="flex-1 max-w-2xl relative hidden md:block">
+          <form action="/" role="search" className="relative mx-4 hidden max-w-2xl flex-1 md:block lg:mx-8">
             <input
               type="text"
               name="search"
               defaultValue={searchQuery}
               placeholder="Rechercher un produit, une marque..."
-              className="w-full bg-gray-50 border border-gray-200 rounded-full py-2.5 px-12 text-sm focus:outline-none focus:border-black transition-all"
+              className="w-full rounded-full border border-gray-200 bg-gray-50 px-12 py-2.5 text-sm transition-all focus:border-black focus:outline-none"
             />
             {categoryQuery && <input type="hidden" name="category" value={categoryQuery} />}
-            <Search className="absolute left-4 top-3 text-gray-500 w-4 h-4" aria-hidden="true" />
+            <Search className="absolute left-4 top-3 h-4 w-4 text-gray-500" aria-hidden="true" />
           </form>
 
           <div className="flex items-center gap-6 text-black">
             <UserNav />
-            <Link href="#" className="flex flex-col items-center gap-1 text-[10px] hover:text-pink-600">
+            <Link href="#" className="flex flex-col items-center gap-1 text-[10px] transition hover:text-pink-600">
               <Heart className="w-5 h-5" strokeWidth={1.5} />
               <span className="hidden md:block">Favoris</span>
             </Link>
@@ -161,20 +161,59 @@ export default async function Home({
           </div>
         </div>
 
-        <nav className="overflow-x-auto border-t border-gray-50">
-          <ul className="container mx-auto min-w-max px-4 py-3 flex items-center justify-center gap-6 md:gap-8 text-[11px] font-bold text-gray-700 uppercase tracking-wider">
-            <li><Link href="/" className="hover:text-pink-600">Nouveautés</Link></li>
-            <li><Link href="/?category=Parfums" className="hover:text-pink-600">Parfums</Link></li>
-            <li><Link href="/?category=Maquillage" className="hover:text-pink-600">Maquillage</Link></li>
-            <li><Link href="/?category=Soin" className="hover:text-pink-600">Soin</Link></li>
-            <li><Link href="/?category=Cheveux" className="hover:text-pink-600">Cheveux</Link></li>
-            <li><Link href="/?category=Marques" className="hover:text-pink-600">Marques</Link></li>
+        <nav aria-label="Navigation principale" className="relative border-t border-gray-100">
+          <ul className="container mx-auto flex flex-wrap items-center justify-center gap-x-6 gap-y-2 px-4 py-3 text-[11px] font-bold uppercase tracking-wider text-gray-800 md:gap-8 md:text-[12px] md:tracking-widest">
+            <li className="pb-2">
+              <Link href="/" className="transition-colors hover:text-pink-600">Nouveautés</Link>
+            </li>
+            <li className="relative">
+              <details className="group">
+                <summary className="flex cursor-pointer list-none select-none items-center gap-1 pb-2 transition-colors hover:text-pink-600 [&::-webkit-details-marker]:hidden">
+                  Parfums
+                  <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                </summary>
+                <div className="absolute left-1/2 top-full z-[60] mt-1 hidden w-48 -translate-x-1/2 rounded-md border border-gray-100 bg-white p-4 shadow-xl group-hover:block group-focus-within:block group-open:block">
+                  <ul className="space-y-3 text-xs font-medium normal-case tracking-normal text-gray-600">
+                    <li><Link href="/?category=Parfums" className="hover:text-black hover:underline">Parfums Femme</Link></li>
+                    <li><Link href="/?category=Parfums" className="hover:text-black hover:underline">Parfums Homme</Link></li>
+                    <li><Link href="/?category=Parfums" className="hover:text-black hover:underline">Coffrets Cadeaux</Link></li>
+                  </ul>
+                </div>
+              </details>
+            </li>
+            <li className="relative">
+              <details className="group">
+                <summary className="flex cursor-pointer list-none select-none items-center gap-1 pb-2 transition-colors hover:text-pink-600 [&::-webkit-details-marker]:hidden">
+                  Maquillage
+                  <ChevronDown className="h-3 w-3" aria-hidden="true" />
+                </summary>
+                <div className="absolute left-1/2 top-full z-[60] mt-1 hidden w-48 -translate-x-1/2 rounded-md border border-gray-100 bg-white p-4 shadow-xl group-hover:block group-focus-within:block group-open:block">
+                  <ul className="space-y-3 text-xs font-medium normal-case tracking-normal text-gray-600">
+                    <li><Link href="/?category=Maquillage" className="hover:text-black hover:underline">Teint</Link></li>
+                    <li><Link href="/?category=Maquillage" className="hover:text-black hover:underline">Yeux</Link></li>
+                    <li><Link href="/?category=Maquillage" className="hover:text-black hover:underline">Lèvres</Link></li>
+                  </ul>
+                </div>
+              </details>
+            </li>
+            <li className="pb-2">
+              <Link href="/?category=Soin" className="transition-colors hover:text-pink-600">Soin</Link>
+            </li>
+            <li className="pb-2">
+              <Link href="/?category=Cheveux" className="transition-colors hover:text-pink-600">Cheveux</Link>
+            </li>
+            <li className="pb-2">
+              <Link href="/?category=Marques" className="transition-colors hover:text-pink-600">Marques</Link>
+            </li>
+            <li className="pb-2 font-extrabold text-red-600 transition-colors hover:text-red-700">
+              <Link href="/#black-friday">Black Friday</Link>
+            </li>
           </ul>
         </nav>
       </header>
 
       <main className="pb-20">
-        <section className="container mx-auto px-4 py-6">
+        <section id="black-friday" className="container mx-auto px-4 py-6">
           <div className="relative w-full h-[400px] md:h-[500px] rounded-lg overflow-hidden flex items-center bg-gray-100">
             <div className="z-10 px-8 md:px-16 md:w-1/2">
               <span className="inline-block mb-4 rounded-sm bg-black px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
