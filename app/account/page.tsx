@@ -173,7 +173,7 @@ export default function AccountPage() {
           </nav>
         </aside>
 
-        <main className="flex-1">
+        <div className="flex-1">
           <div className="border border-gray-200 rounded-xl p-8 mb-8">
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-lg font-bold flex items-center gap-2">
@@ -270,7 +270,7 @@ export default function AccountPage() {
               </button>
             </div>
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );

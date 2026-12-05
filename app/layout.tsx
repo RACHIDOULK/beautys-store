@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { El_Messiri, Geist, Geist_Mono } from "next/font/google";
 import { CartProvider } from "@/context/CartContext";
+import Header from "@/components/Header";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import Footer from "@/components/Footer";
 import "./globals.css";
@@ -22,8 +23,9 @@ const elMessiri = El_Messiri({
 });
 
 export const metadata: Metadata = {
-  title: "Beautys Morocco",
-  description: "Votre destination beauté au Maroc.",
+  title: "Beautys Morocco | Soins & Cosmétiques Authentiques au Maroc",
+  description:
+    "Découvrez ISDIN, CeraVe, The Ordinary et La Roche-Posay avec livraison rapide partout au Maroc et paiement à la livraison.",
 };
 
 export default function RootLayout({
@@ -32,14 +34,15 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="fr">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${elMessiri.variable} min-h-full flex flex-col`}
+        className={`${geistSans.variable} ${geistMono.variable} ${elMessiri.variable} flex min-h-screen flex-col bg-white text-[#1F1F1F] antialiased`}
       >
         <CartProvider>
-          <div className="flex-1">
+          <Header />
+          <main className="flex-grow">
             {children}
-          </div>
+          </main>
           <Footer />
           <WhatsAppButton />
         </CartProvider>
