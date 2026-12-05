@@ -4,31 +4,41 @@ import Link from "next/link";
 import { Star, Heart, ShoppingBag } from "lucide-react";
 import { useCart } from "@/context/CartContext";
 
-type ProductCardProps = {
+export interface Product {
   id: number;
   brand: string;
   name: string;
   price: number;
-  oldPrice?: number | null;
-  image: string;
+  old_price: number | null;
   rating: number;
+  image_url: string;
   category: string | null;
-  isBestseller: boolean;
+  is_bestseller?: boolean;
+  description?: string | null;
+}
+
+type ProductCardProps = {
+  product: Product;
   badge?: string | null;
 };
 
 export default function ProductCard({
-  id,
-  brand,
-  name,
-  price,
-  oldPrice,
-  image,
-  rating,
-  category,
-  isBestseller,
+  product,
   badge,
 }: ProductCardProps) {
+  const {
+    id,
+    brand,
+    name,
+    price,
+    old_price: oldPrice,
+    image_url: image,
+    rating,
+    category,
+  } = product;
+  const isBestseller = product.is_bestseller === true;
+  const displayBadge =
+    badge ?? (isBestseller ? "BEAUTY5 -5%" : category);
   const { addToCart } = useCart();
   const discountPercent =
     typeof oldPrice === "number" && oldPrice > price
@@ -39,9 +49,9 @@ export default function ProductCard({
     <article className="group flex h-full flex-col overflow-hidden rounded-xl border border-[#F0ECE6] bg-white transition-all duration-200 hover:border-[#D8C3C8] hover:shadow-sm">
       <div className="relative">
         <div className="absolute left-3 top-3 z-10 flex flex-col gap-1">
-          {badge && (
+          {displayBadge && (
             <span className="rounded-full bg-[#1F1F1F] px-2.5 py-0.5 text-[10px] font-medium text-white">
-              {badge}
+              {displayBadge}
             </span>
           )}
         </div>

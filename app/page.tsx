@@ -1,19 +1,7 @@
 import Link from "next/link";
 import { cacheLife } from "next/cache";
-import ProductCard from "@/components/ProductCard";
+import ProductCard, { type Product } from "@/components/ProductCard";
 import { supabase } from "@/lib/supabase";
-
-type Product = {
-  id: number;
-  brand: string;
-  name: string;
-  price: number;
-  old_price: number | null;
-  rating: number;
-  image_url: string;
-  category: string | null;
-  is_bestseller?: boolean;
-};
 
 type SkinConcern = "acne" | "dry-skin";
 
@@ -288,15 +276,7 @@ export default async function HomePage({
             {result.products.map((product) => (
               <ProductCard
                 key={product.id}
-                id={product.id}
-                brand={product.brand}
-                name={product.name}
-                price={product.price}
-                oldPrice={product.old_price}
-                image={product.image_url}
-                rating={product.rating}
-                category={product.category}
-                isBestseller={product.is_bestseller === true}
+                product={product}
                 badge={
                   product.is_bestseller === true ? "BEAUTY5 -5%" : product.category
                 }

@@ -13,7 +13,11 @@ type SearchFormProps = {
   concernFilter?: string;
 };
 
-const brands = ["CeraVe", "The Ordinary", "La Roche-Posay"];
+const brands = [
+  { name: "CeraVe", slug: "cerave" },
+  { name: "The Ordinary", slug: "the-ordinary" },
+  { name: "La Roche-Posay", slug: "la-roche-posay" },
+];
 
 function SearchForm({
   searchQuery = "",
@@ -163,7 +167,7 @@ export default function Header() {
           </li>
           <li className="group relative py-2.5">
             <Link
-              href="/?category=Soin"
+              href="/categorie/soin"
               className="flex items-center gap-1 transition hover:text-[#C58F99]"
             >
               Soin Visage <span className="text-xs opacity-60">▾</span>
@@ -171,21 +175,21 @@ export default function Header() {
             <div className="invisible absolute left-0 top-full z-50 w-56 rounded-lg border border-[#EAE6E1] bg-white py-2 opacity-0 shadow-sm transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
               {brands.map((brand) => (
                 <Link
-                  key={brand}
-                  href={`/?category=Soin&brand=${encodeURIComponent(brand)}`}
+                  key={brand.slug}
+                  href={`/categorie/soin?brand=${brand.slug}`}
                   className="block px-4 py-2 hover:bg-[#FAF8F6]"
                 >
-                  {brand}
+                  {brand.name}
                 </Link>
               ))}
               <Link
-                href="/?category=Soin&concern=acne"
+                href="/categorie/soin?concern=acne"
                 className="block px-4 py-2 hover:bg-[#FAF8F6]"
               >
                 Acné &amp; Boutons
               </Link>
               <Link
-                href="/?category=Soin&concern=dry-skin"
+                href="/categorie/soin?concern=dryness"
                 className="block px-4 py-2 hover:bg-[#FAF8F6]"
               >
                 Peau Sèche
@@ -194,7 +198,7 @@ export default function Header() {
           </li>
           <li>
             <Link
-              href="/?category=Maquillage"
+              href="/categorie/maquillage"
               className="transition hover:text-[#C58F99]"
             >
               Maquillage
@@ -202,7 +206,7 @@ export default function Header() {
           </li>
           <li>
             <Link
-              href="/?category=Cheveux"
+              href="/categorie/cheveux"
               className="transition hover:text-[#C58F99]"
             >
               Cheveux
@@ -218,18 +222,18 @@ export default function Header() {
             <div className="invisible absolute left-0 top-full z-50 w-48 rounded-lg border border-[#EAE6E1] bg-white py-2 opacity-0 shadow-sm transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
               {brands.map((brand) => (
                 <Link
-                  key={brand}
-                  href={`/?brand=${encodeURIComponent(brand)}`}
+                  key={brand.slug}
+                  href={`/?brand=${encodeURIComponent(brand.name)}`}
                   className="block px-4 py-2 hover:bg-[#FAF8F6]"
                 >
-                  {brand}
+                  {brand.name}
                 </Link>
               ))}
             </div>
           </li>
           <li>
             <Link
-              href="/?category=Parfums"
+              href="/categorie/parfums"
               className="font-medium text-[#C58F99] transition hover:opacity-80"
             >
               Promotions
@@ -247,29 +251,29 @@ export default function Header() {
           <Link href="/" className="block py-1.5 font-medium">
             Nouveautés
           </Link>
-          <Link href="/?category=Soin" className="block py-1.5">
+          <Link href="/categorie/soin" className="block py-1.5">
             Soin Visage
           </Link>
           {brands.map((brand) => (
             <Link
-              key={brand}
-              href={`/?category=Soin&brand=${encodeURIComponent(brand)}`}
+              key={brand.slug}
+              href={`/categorie/soin?brand=${brand.slug}`}
               className="block py-1.5 pl-4"
             >
-              {brand}
+              {brand.name}
             </Link>
           ))}
-          <Link href="/?category=Maquillage" className="block py-1.5">
+          <Link href="/categorie/maquillage" className="block py-1.5">
             Maquillage
           </Link>
-          <Link href="/?category=Cheveux" className="block py-1.5">
+          <Link href="/categorie/cheveux" className="block py-1.5">
             Cheveux
           </Link>
           <Link href="/?category=Marques" className="block py-1.5">
             Marques
           </Link>
           <Link
-            href="/?category=Parfums"
+            href="/categorie/parfums"
             className="block py-1.5 font-medium text-[#C58F99]"
           >
             Promotions
