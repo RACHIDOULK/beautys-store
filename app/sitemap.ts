@@ -54,6 +54,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/retours",
     "/a-propos",
     "/engagements",
+    "/nouveautes",
+    "/promotions",
   ];
   const brands = getBrandOptions(
     products.flatMap((product) =>
@@ -65,8 +67,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...staticPaths.map((path) => ({
       url: new URL(path, siteUrl).toString(),
       lastModified: now,
-      changeFrequency: "weekly" as const,
-      priority: path === "" ? 1 : 0.7,
+      changeFrequency:
+        path === "/nouveautes" || path === "/promotions"
+          ? ("daily" as const)
+          : ("weekly" as const),
+      priority:
+        path === ""
+          ? 1
+          : path === "/nouveautes" || path === "/promotions"
+            ? 0.9
+            : 0.7,
     })),
     ...brands.map((brand) => ({
       url: new URL(`/marques/${brand.slug}`, siteUrl).toString(),
