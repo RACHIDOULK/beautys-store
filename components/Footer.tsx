@@ -5,15 +5,15 @@ const contactPhone = "+212695338801";
 const whatsappUrl = `https://wa.me/${contactPhone.slice(1)}`;
 
 const supportLinks = [
-  { label: "FAQ", subject: "Questions fréquentes" },
-  { label: "Moyens de paiement", subject: "Moyens de paiement" },
-  { label: "Conditions de livraison", subject: "Conditions de livraison" },
-  { label: "Retourner un produit", subject: "Retourner un produit" },
+  { label: "FAQ", href: "/faq" },
+  { label: "Moyens de paiement", href: "/paiement" },
+  { label: "Conditions de livraison", href: "/livraison" },
+  { label: "Retourner un produit", href: "/retours" },
 ];
 
 const aboutLinks = [
-  { label: "Qui sommes-nous ?", subject: "Beautys Morocco" },
-  { label: "Nos engagements", subject: "Nos engagements" },
+  { label: "Qui sommes-nous ?", href: "/a-propos" },
+  { label: "Nos engagements", href: "/engagements" },
 ];
 
 export default function Footer() {
@@ -78,14 +78,11 @@ export default function Footer() {
             Aide &amp; Service
           </h2>
           <ul className="space-y-2.5 text-xs text-[#6B655F]">
-            {supportLinks.map(({ label, subject }) => (
+            {supportLinks.map(({ label, href }) => (
               <li key={label}>
-                <a
-                  href={`mailto:${contactEmail}?subject=${encodeURIComponent(subject)}`}
-                  className="transition hover:text-[#1F1F1F]"
-                >
+                <Link href={href} className="transition hover:text-[#1F1F1F]">
                   {label}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>
@@ -96,14 +93,11 @@ export default function Footer() {
             À propos
           </h2>
           <ul className="space-y-2.5 text-xs text-[#6B655F]">
-            {aboutLinks.map(({ label, subject }) => (
+            {aboutLinks.map(({ label, href }) => (
               <li key={label}>
-                <a
-                  href={`mailto:${contactEmail}?subject=${encodeURIComponent(subject)}`}
-                  className="transition hover:text-[#1F1F1F]"
-                >
+                <Link href={href} className="transition hover:text-[#1F1F1F]">
                   {label}
-                </a>
+                </Link>
               </li>
             ))}
             <li>
