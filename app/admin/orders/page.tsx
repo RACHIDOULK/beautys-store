@@ -8,6 +8,13 @@ import { Package, Clock, CheckCircle, Truck, ArrowRight } from "lucide-react";
 
 type OrderStatus = "pending" | "shipped" | "delivered";
 
+type AdminOrderItem = {
+  id: number;
+  product_title: string;
+  quantity: number;
+  unit_price: number;
+};
+
 type AdminOrder = {
   id: string;
   created_at: string;
@@ -19,6 +26,7 @@ type AdminOrder = {
   city: string | null;
   coupon_code: string | null;
   discount_amount: number;
+  order_items?: AdminOrderItem[];
 };
 
 type OrdersApiResponse = {
@@ -190,6 +198,23 @@ export default function AdminOrdersPage() {
                       <p className="text-gray-500 text-xs">
                         {order.city || "—"} - {order.address || "—"}
                       </p>
+                      {order.order_items && order.order_items.length > 0 && (
+                        <ul className="mt-2 space-y-1 border-t border-gray-100 pt-2">
+                          {order.order_items.map((item) => (
+                            <li
+                              key={item.id}
+                              className="flex justify-between gap-4 text-xs"
+                            >
+                              <span>
+                                {item.quantity} × {item.product_title}
+                              </span>
+                              <span className="shrink-0">
+                                {(item.unit_price * item.quantity).toFixed(2)} DH
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </td>
                     <td className="p-4 text-sm text-gray-600">
                       {new Date(order.created_at).toLocaleDateString("fr-FR", {
