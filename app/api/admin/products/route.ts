@@ -17,6 +17,9 @@ type ProductInput = ProductFields & {
   images: string[];
 };
 
+const adminProductSelection =
+  "id, brand, name, category, price, old_price, rating, image_url, images, description, is_bestseller";
+
 const imageExtensions: Record<string, string> = {
   "image/avif": "avif",
   "image/jpeg": "jpg",
@@ -219,7 +222,7 @@ export async function GET(request: Request) {
   );
   const { data: products, error } = await adminClient
     .from("products")
-    .select("id, brand, name, category, is_bestseller")
+    .select(adminProductSelection)
     .order("name", { ascending: true });
 
   if (error) {
@@ -321,7 +324,7 @@ export async function POST(request: Request) {
   const { data: createdProduct, error } = await adminClient
     .from("products")
     .insert([product])
-    .select("id, brand, name, category, is_bestseller")
+    .select(adminProductSelection)
     .single();
 
   if (error || !createdProduct) {
@@ -357,9 +360,8 @@ export async function PATCH(request: Request) {
   if (
     !isRecord(body) ||
     typeof body.productId !== "number" ||
-    !Number.isInteger(body.productId) ||
-    body.productId <= 0 ||
-    typeof body.is_bestseller !== "boolean"
+    !Number.isSafeInteger(body.productId) ||
+    body.productId <= 0
   ) {
     return errorResponse("تحقق من بيانات المنتج وأعد المحاولة.", 400);
   }
@@ -368,6 +370,64 @@ export async function PATCH(request: Request) {
     authorization.supabaseUrl,
     authorization.serviceRoleKey,
   );
+
+  if (body.action === "update") {
+    const fields = parseProductFields({
+      ...body,
+      is_bestseller: false,
+    });
+    if (
+      !fields ||
+      (body.is_bestseller !== undefined &&
+        typeof body.is_bestseller !== "boolean")
+    ) {
+      return errorResponse("تحقق من بيانات المنتج وأعد المحاولة.", 400);
+    }
+
+    const { data: existingProduct, error: lookupError } = await adminClient
+      .from("products")
+      .select("id, is_bestseller")
+      .eq("id", body.productId)
+      .maybeSingle();
+
+    if (lookupError) {
+      console.error("Admin API could not look up a product:", lookupError.message);
+      return errorResponse("تعذر تحديث المنتج.", 500);
+    }
+    if (!existingProduct) {
+      return errorResponse("المنتج غير موجود.", 404);
+    }
+
+    const isBestseller =
+      fields.category === "Parfums" &&
+      (typeof body.is_bestseller === "boolean"
+        ? body.is_bestseller
+        : existingProduct.is_bestseller === true);
+    const { data: updatedProduct, error: updateError } = await adminClient
+      .from("products")
+      .update({ ...fields, is_bestseller: isBestseller })
+      .eq("id", body.productId)
+      .select(adminProductSelection)
+      .single();
+
+    if (updateError || !updatedProduct) {
+      console.error(
+        "Admin API could not update a product:",
+        updateError?.message ?? "No product returned.",
+      );
+      return errorResponse("تعذر تحديث المنتج.", 500);
+    }
+
+    return Response.json(
+      { message: "تم تحديث بيانات المنتج بنجاح.", product: updatedProduct },
+      { headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  if (typeof body.is_bestseller !== "boolean") {
+    return errorResponse("تحقق من بيانات المنتج وأعد المحاولة.", 400);
+  }
+
   const { data: product, error: productError } = await adminClient
     .from("products")
     .select("id, category")
@@ -397,6 +457,57 @@ export async function PATCH(request: Request) {
 
   return Response.json(
     { message: "تم تحديث أهلية المنتج للعرض." },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+export async function DELETE(request: Request) {
+  const authorization = await authorizeAdmin(request);
+  if (!authorization.authorized) return authorization.response;
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return errorResponse("بيانات الطلب غير صالحة.", 400);
+  }
+
+  if (
+    !isRecord(body) ||
+    typeof body.productId !== "number" ||
+    !Number.isSafeInteger(body.productId) ||
+    body.productId <= 0
+  ) {
+    return errorResponse("تحقق من بيانات المنتج وأعد المحاولة.", 400);
+  }
+
+  const adminClient = createAdminClient(
+    authorization.supabaseUrl,
+    authorization.serviceRoleKey,
+  );
+  const { data: deletedProduct, error } = await adminClient
+    .from("products")
+    .delete()
+    .eq("id", body.productId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    if (error.code === "23503") {
+      return errorResponse(
+        "لا يمكن حذف هذا المنتج لأنه مرتبط بطلبات سابقة.",
+        409,
+      );
+    }
+    console.error("Admin API could not delete a product:", error.message);
+    return errorResponse("تعذر حذف المنتج.", 500);
+  }
+  if (!deletedProduct) {
+    return errorResponse("المنتج غير موجود.", 404);
+  }
+
+  return Response.json(
+    { message: "تم حذف المنتج بنجاح." },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
