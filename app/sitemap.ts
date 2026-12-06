@@ -56,6 +56,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/engagements",
     "/nouveautes",
     "/promotions",
+    "/besoin/acne",
+    "/besoin/peau-seche",
+    "/besoin/taches",
+    "/besoin/anti-age",
   ];
   const brands = getBrandOptions(
     products.flatMap((product) =>
@@ -76,6 +80,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           ? 1
           : path === "/nouveautes" || path === "/promotions"
             ? 0.9
+            : path.startsWith("/besoin/")
+              ? 0.8
             : 0.7,
     })),
     ...brands.map((brand) => ({

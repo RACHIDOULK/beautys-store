@@ -1,3 +1,5 @@
+import { cacheLife } from "next/cache";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Star, ShieldCheck, Truck, RotateCcw } from "lucide-react";
@@ -13,21 +15,33 @@ const categorySlugs: Record<string, string> = {
   Parfums: "parfums",
 };
 
-export const instant = false;
+const siteUrl = "https://beautys.ma";
+const defaultImage =
+  "https://placehold.co/800x800/FAF8F6/8C857E?text=Beautys.ma";
 
-export default async function ProductDetailPage({
-  params,
-}: {
+type ProductDetails = {
+  id: number;
+  brand: string;
+  name: string;
+  price: number;
+  old_price: number | null;
+  rating: number;
+  image_url: string;
+  images: string[] | null;
+  category: string | null;
+  description: string | null;
+  is_bestseller: boolean;
+};
+
+type ProductPageProps = {
   params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
-  const productId = Number(slug);
+};
 
-  if (!Number.isSafeInteger(productId) || productId <= 0) {
-    notFound();
-  }
+async function getProductById(productId: number): Promise<ProductDetails | null> {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
 
-  const { data: product, error } = await supabase
+  const { data, error } = await supabase
     .from("products")
     .select("*")
     .eq("id", productId)
@@ -37,6 +51,84 @@ export default async function ProductDetailPage({
     console.error("Could not load product details:", error.message);
     throw new Error("Impossible de charger les détails du produit.");
   }
+
+  return data as ProductDetails | null;
+}
+
+function parseProductId(slug: string): number | null {
+  const productId = Number(slug);
+  return Number.isSafeInteger(productId) && productId > 0 ? productId : null;
+}
+
+function getMainImage(product: ProductDetails): string {
+  const imageFromGallery = product.images?.find(
+    (image) => typeof image === "string" && image.length > 0,
+  );
+  return imageFromGallery || product.image_url || defaultImage;
+}
+
+export const instant = false;
+
+export async function generateMetadata({
+  params,
+}: ProductPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const productId = parseProductId(slug);
+
+  if (productId === null) {
+    return { title: "Produit introuvable | Beautys Morocco" };
+  }
+
+  const product = await getProductById(productId);
+  if (!product) {
+    return {
+      title: "Produit introuvable | Beautys Morocco",
+      description: "Découvrez nos soins et cosmétiques authentiques au Maroc.",
+    };
+  }
+
+  const brandPrefix =
+    typeof product.brand === "string" && product.brand.trim()
+      ? `${product.brand.trim()} — `
+      : "";
+  const title = `${brandPrefix}${product.name} (${product.price} DH) | Beautys.ma`;
+  const description =
+    product.description?.trim() ||
+    `${brandPrefix}${product.name} disponible à ${product.price} DH sur Beautys.ma. Produits authentiques, livraison partout au Maroc et paiement à la livraison.`;
+  const image = getMainImage(product);
+  const productUrl = new URL(`/produit/${product.id}`, siteUrl).toString();
+
+  return {
+    title,
+    description,
+    alternates: { canonical: productUrl },
+    openGraph: {
+      type: "website",
+      url: productUrl,
+      siteName: "Beautys Morocco",
+      locale: "fr_MA",
+      title,
+      description,
+      images: [{ url: image, alt: product.name }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image],
+    },
+  };
+}
+
+export default async function ProductDetailPage({ params }: ProductPageProps) {
+  const { slug } = await params;
+  const productId = parseProductId(slug);
+
+  if (productId === null) {
+    notFound();
+  }
+
+  const product = await getProductById(productId);
   if (!product) {
     notFound();
   }
