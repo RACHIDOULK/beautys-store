@@ -12,6 +12,7 @@ export interface Product {
   old_price: number | null;
   rating: number;
   image_url: string;
+  images?: string[] | null;
   category: string | null;
   is_bestseller?: boolean;
   description?: string | null;
@@ -32,10 +33,14 @@ export default function ProductCard({
     name,
     price,
     old_price: oldPrice,
-    image_url: image,
+    image_url: primaryImage,
     rating,
     category,
   } = product;
+  const image =
+    product.images?.find(
+      (candidate) => typeof candidate === "string" && candidate.length > 0,
+    ) ?? primaryImage;
   const isBestseller = product.is_bestseller === true;
   const displayBadge =
     badge ?? (isBestseller ? "BEAUTY5 -5%" : category);

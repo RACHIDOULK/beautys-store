@@ -1,35 +1,52 @@
 import { createClient } from "@supabase/supabase-js";
 import { authorizeAdmin, errorResponse } from "@/lib/admin-server";
 
-type ProductInput = {
+type ProductFields = {
   brand: string;
   name: string;
   price: number;
   old_price: number | null;
   rating: number;
-  image_url: string;
   description: string;
   category: "Parfums" | "Maquillage" | "Soin" | "Cheveux";
   is_bestseller: boolean;
 };
 
-function parseProduct(input: unknown): ProductInput | null {
-  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+type ProductInput = ProductFields & {
+  image_url: string;
+  images: string[];
+};
+
+const imageExtensions: Record<string, string> = {
+  "image/avif": "avif",
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+const maxProductImages = 8;
+const maxImageSizeBytes = 3 * 1024 * 1024;
+const maxTotalImageSizeBytes = 4 * 1024 * 1024;
+const imageBucket = "product-images";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseProductFields(input: unknown): ProductFields | null {
+  if (!isRecord(input)) {
     return null;
   }
 
-  const product = input as Record<string, unknown>;
   const {
     brand,
     name,
     price,
     old_price,
     rating,
-    image_url,
     description,
     category,
     is_bestseller,
-  } = product;
+  } = input;
 
   if (
     typeof brand !== "string" ||
@@ -49,8 +66,6 @@ function parseProduct(input: unknown): ProductInput | null {
     !Number.isInteger(rating) ||
     rating < 1 ||
     rating > 5 ||
-    typeof image_url !== "string" ||
-    image_url.length > 2048 ||
     typeof description !== "string" ||
     description.length > 10000 ||
     (category !== "Parfums" &&
@@ -63,32 +78,125 @@ function parseProduct(input: unknown): ProductInput | null {
     return null;
   }
 
-  let imageUrl: URL;
-  try {
-    imageUrl = new URL(image_url);
-  } catch {
-    return null;
-  }
-
-  if (imageUrl.protocol !== "http:" && imageUrl.protocol !== "https:") {
-    return null;
-  }
-
   return {
     brand: brand.trim(),
     name: name.trim(),
     price,
     old_price,
     rating,
-    image_url: imageUrl.toString(),
     description,
     category,
     is_bestseller: is_bestseller === true,
   };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
+function parseImageUrl(value: unknown): string | null {
+  if (typeof value !== "string" || value.trim().length === 0 || value.length > 2048) {
+    return null;
+  }
+
+  try {
+    const imageUrl = new URL(value.trim());
+    if (imageUrl.protocol === "http:" || imageUrl.protocol === "https:") {
+      return imageUrl.toString();
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+function parseProduct(input: unknown): ProductInput | null {
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    return null;
+  }
+
+  const product = input as Record<string, unknown>;
+  const fields = parseProductFields(product);
+  if (!fields) {
+    return null;
+  }
+
+  let images: string[];
+  if (product.images === undefined) {
+    const imageUrl = parseImageUrl(product.image_url);
+    if (!imageUrl) return null;
+    images = [imageUrl];
+  } else {
+    if (
+      !Array.isArray(product.images) ||
+      product.images.length === 0 ||
+      product.images.length > maxProductImages
+    ) {
+      return null;
+    }
+    const parsedImages = product.images.map(parseImageUrl);
+    if (parsedImages.some((image) => image === null)) return null;
+    images = parsedImages.filter((image): image is string => image !== null);
+  }
+
+  if (images.length === 0) {
+    return null;
+  }
+
+  return {
+    ...fields,
+    image_url: images[0],
+    images,
+  };
+}
+
+function parseProductFormData(formData: FormData): {
+  fields: ProductFields;
+  imageUrl: string | null;
+  files: File[];
+} | null {
+  const oldPriceValue = formData.get("old_price");
+  const bestsellerValue = formData.get("is_bestseller");
+  const fields = parseProductFields({
+    brand: formData.get("brand"),
+    name: formData.get("name"),
+    price: Number(formData.get("price")),
+    old_price:
+      oldPriceValue === null || oldPriceValue === ""
+        ? null
+        : Number(oldPriceValue),
+    rating: Number(formData.get("rating")),
+    description: formData.get("description"),
+    category: formData.get("category"),
+    is_bestseller:
+      bestsellerValue === "true"
+        ? true
+        : bestsellerValue === "false"
+          ? false
+          : null,
+  });
+  if (!fields) return null;
+
+  const fileEntries = formData.getAll("images");
+  if (fileEntries.length > maxProductImages) return null;
+
+  let totalImageSize = 0;
+  const files: File[] = [];
+  for (const entry of fileEntries) {
+    if (
+      typeof entry === "string" ||
+      !imageExtensions[entry.type] ||
+      entry.size <= 0 ||
+      entry.size > maxImageSizeBytes
+    ) {
+      return null;
+    }
+    totalImageSize += entry.size;
+    if (totalImageSize > maxTotalImageSizeBytes) return null;
+    files.push(entry);
+  }
+
+  const imageUrl = parseImageUrl(formData.get("image_url"));
+  if (files.length === 0 && !imageUrl) return null;
+
+  return { fields, imageUrl, files };
 }
 
 function createAdminClient(supabaseUrl: string, serviceRoleKey: string) {
@@ -129,15 +237,40 @@ export async function POST(request: Request) {
   const authorization = await authorizeAdmin(request);
   if (!authorization.authorized) return authorization.response;
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return errorResponse("بيانات الطلب غير صالحة.", 400);
+  let product: ProductInput | null = null;
+  let productFields: ProductFields | null = null;
+  let imageFiles: File[] = [];
+  if (request.headers.get("content-type")?.includes("multipart/form-data")) {
+    let formData: FormData;
+    try {
+      formData = await request.formData();
+    } catch {
+      return errorResponse("بيانات الطلب غير صالحة.", 400);
+    }
+
+    const parsedForm = parseProductFormData(formData);
+    if (!parsedForm) {
+      return errorResponse("تحقق من بيانات المنتج والصور وأعد المحاولة.", 400);
+    }
+    productFields = parsedForm.fields;
+    imageFiles = parsedForm.files;
+    if (imageFiles.length === 0 && parsedForm.imageUrl) {
+      product = parseProduct({
+        ...productFields,
+        image_url: parsedForm.imageUrl,
+      });
+    }
+  } else {
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return errorResponse("بيانات الطلب غير صالحة.", 400);
+    }
+    product = parseProduct(body);
   }
 
-  const product = parseProduct(body);
-  if (!product) {
+  if (!product && (imageFiles.length === 0 || !productFields)) {
     return errorResponse("تحقق من بيانات المنتج وأعد المحاولة.", 400);
   }
 
@@ -145,6 +278,46 @@ export async function POST(request: Request) {
     authorization.supabaseUrl,
     authorization.serviceRoleKey,
   );
+  const uploadedPaths: string[] = [];
+
+  if (imageFiles.length > 0 && productFields) {
+    const imageUrls: string[] = [];
+    const imageStorage = adminClient.storage.from(imageBucket);
+
+    for (const file of imageFiles) {
+      const path = `products/${crypto.randomUUID()}.${imageExtensions[file.type]}`;
+      const { error: uploadError } = await imageStorage.upload(path, file, {
+        cacheControl: "31536000",
+        contentType: file.type,
+        upsert: false,
+      });
+
+      if (uploadError) {
+        if (uploadedPaths.length > 0) {
+          const { error: cleanupError } = await imageStorage.remove(uploadedPaths);
+          if (cleanupError) {
+            console.error("Admin API could not clean up uploaded product images:", cleanupError.message);
+          }
+        }
+        console.error("Admin API could not upload a product image:", uploadError.message);
+        return errorResponse("تعذر رفع صور المنتج.", 500);
+      }
+
+      uploadedPaths.push(path);
+      imageUrls.push(imageStorage.getPublicUrl(path).data.publicUrl);
+    }
+
+    product = {
+      ...productFields,
+      image_url: imageUrls[0],
+      images: imageUrls,
+    };
+  }
+
+  if (!product) {
+    return errorResponse("تحقق من بيانات المنتج وأعد المحاولة.", 400);
+  }
+
   const { data: createdProduct, error } = await adminClient
     .from("products")
     .insert([product])
@@ -152,7 +325,15 @@ export async function POST(request: Request) {
     .single();
 
   if (error || !createdProduct) {
-    console.error("Admin API could not insert a product:", error.message);
+    if (uploadedPaths.length > 0) {
+      const { error: cleanupError } = await adminClient.storage
+        .from(imageBucket)
+        .remove(uploadedPaths);
+      if (cleanupError) {
+        console.error("Admin API could not clean up uploaded product images:", cleanupError.message);
+      }
+    }
+    console.error("Admin API could not insert a product:", error?.message ?? "No product returned.");
     return errorResponse("تعذر إضافة المنتج. تحقق من قاعدة البيانات.", 500);
   }
 

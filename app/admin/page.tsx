@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -44,6 +45,16 @@ export default function AdminPage() {
   const router = useRouter();
   const [formData, setFormData] = useState(initialFormData);
   const [message, setMessage] = useState("");
+  const [selectedImages, setSelectedImages] = useState<File[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const imagePreviewsRef = useRef<string[]>([]);
+
+  useEffect(
+    () => () => {
+      imagePreviewsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    },
+    [],
+  );
 
   useEffect(() => {
     let active = true;
@@ -97,9 +108,44 @@ export default function AdminPage() {
     };
   }, [router]);
 
+  const clearSelectedImages = () => {
+    imagePreviewsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    imagePreviewsRef.current = [];
+    setSelectedImages([]);
+    setImagePreviews([]);
+  };
+
+  const handleImageSelection = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.currentTarget.files ?? []);
+    imagePreviewsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    const previews = files.map((file) => URL.createObjectURL(file));
+    imagePreviewsRef.current = previews;
+    setSelectedImages(files);
+    setImagePreviews(previews);
+    event.currentTarget.value = "";
+  };
+
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage("");
+
+    const totalImageSize = selectedImages.reduce(
+      (total, image) => total + image.size,
+      0,
+    );
+    if (
+      selectedImages.length > 8 ||
+      selectedImages.some((image) => image.size > 3 * 1024 * 1024) ||
+      totalImageSize > 4 * 1024 * 1024
+    ) {
+      setMessage("اختر حتى 8 صور، بحد أقصى 3 ميغابايت للصورة و4 ميغابايت إجمالاً.");
+      return;
+    }
+    if (selectedImages.length === 0 && !formData.image_url.trim()) {
+      setMessage("أضف رابط صورة أو اختر صورة واحدة على الأقل.");
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -109,19 +155,24 @@ export default function AdminPage() {
         return;
       }
 
+      const requestBody = new FormData();
+      requestBody.set("brand", formData.brand);
+      requestBody.set("name", formData.name);
+      requestBody.set("price", formData.price);
+      requestBody.set("old_price", formData.old_price);
+      requestBody.set("rating", formData.rating);
+      requestBody.set("image_url", formData.image_url);
+      requestBody.set("description", formData.description);
+      requestBody.set("category", formData.category);
+      requestBody.set("is_bestseller", String(formData.is_bestseller));
+      selectedImages.forEach((image) => requestBody.append("images", image));
+
       const response = await fetch("/api/admin/products", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${session.access_token}`,
-          "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          ...formData,
-          price: Number(formData.price),
-          old_price: formData.old_price ? Number(formData.old_price) : null,
-          rating: Number(formData.rating),
-          category: formData.category,
-        }),
+        body: requestBody,
       });
       const result = await response.json() as AdminApiResponse;
 
@@ -144,6 +195,7 @@ export default function AdminPage() {
         setProducts((currentProducts) => [...currentProducts, addedProduct]);
       }
       setFormData({ ...initialFormData });
+      clearSelectedImages();
     } catch {
       setMessage("تعذر الاتصال بخادم الإدارة.");
     } finally {
@@ -328,8 +380,49 @@ export default function AdminPage() {
           </label>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">رابط الصورة (URL)</label>
-            <input type="url" required value={formData.image_url} onChange={(e) => setFormData({...formData, image_url: e.target.value})} className="w-full px-4 py-2 border rounded-lg" placeholder="https://..." />
+            <label className="block text-sm font-medium text-gray-700 mb-1">صور المنتج</label>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/avif"
+              multiple
+              onChange={handleImageSelection}
+              className="w-full rounded-lg border px-4 py-2"
+            />
+            <p className="mt-1 text-xs text-gray-500">
+              حتى 8 صور؛ 3 ميغابايت كحد أقصى للصورة و4 ميغابايت إجمالاً.
+            </p>
+            {imagePreviews.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {imagePreviews.map((preview, index) => (
+                  <div
+                    key={`${selectedImages[index]?.name ?? "image"}-${index}`}
+                    className="relative h-20 w-20 overflow-hidden rounded-lg border bg-gray-50"
+                  >
+                    <Image
+                      src={preview}
+                      alt={selectedImages[index]?.name ?? "معاينة الصورة"}
+                      fill
+                      sizes="80px"
+                      className="object-contain"
+                      unoptimized
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+            <label className="mt-4 block text-sm font-medium text-gray-700 mb-1">
+              رابط صورة بديل (اختياري)
+            </label>
+            <input
+              type="url"
+              required={selectedImages.length === 0}
+              value={formData.image_url}
+              onChange={(e) =>
+                setFormData({ ...formData, image_url: e.target.value })
+              }
+              className="w-full px-4 py-2 border rounded-lg"
+              placeholder="https://..."
+            />
           </div>
 
           <div>

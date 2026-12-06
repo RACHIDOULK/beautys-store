@@ -1,8 +1,8 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Star, ShieldCheck, Truck, RotateCcw } from "lucide-react";
 import AddToCartButton from "@/components/AddToCartButton";
+import ProductImageGallery from "@/components/ProductImageGallery";
 import QuickOrderForm from "@/components/QuickOrderForm";
 import { supabase } from "@/lib/supabase";
 
@@ -54,6 +54,19 @@ export default async function ProductDetailPage({
     typeof product.category === "string"
       ? categorySlugs[product.category]
       : undefined;
+  const productImages = Array.isArray(product.images)
+    ? product.images.filter(
+        (image: unknown): image is string =>
+          typeof image === "string" && image.length > 0,
+      )
+    : [];
+  if (
+    typeof product.image_url === "string" &&
+    product.image_url &&
+    !productImages.includes(product.image_url)
+  ) {
+    productImages.unshift(product.image_url);
+  }
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
@@ -80,22 +93,7 @@ export default async function ProductDetailPage({
       </nav>
 
       <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-14">
-        <div className="relative aspect-square overflow-hidden rounded-2xl border border-[#EAE6E1] bg-[#FAF8F6]">
-          {typeof product.image_url === "string" && product.image_url ? (
-            <Image
-              src={product.image_url}
-              alt={product.name}
-              className="h-full w-full object-contain p-8"
-              fill
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              unoptimized
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center text-sm text-[#8C857E]">
-              Image indisponible
-            </div>
-          )}
-        </div>
+        <ProductImageGallery images={productImages} alt={product.name} />
 
         <div className="space-y-6">
           <div>
