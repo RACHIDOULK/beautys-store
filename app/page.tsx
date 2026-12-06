@@ -213,7 +213,7 @@ export default async function HomePage({
                 Nos Marques Phares
               </h2>
               <Link
-                href="/?category=Marques"
+                href="/marques"
                 className="text-xs text-[#8C857E] underline transition hover:text-[#1F1F1F]"
               >
                 Voir toutes les marques
@@ -223,7 +223,7 @@ export default async function HomePage({
               {featuredBrands.map((brand) => (
                 <Link
                   key={brand.slug}
-                  href={`/?brand=${encodeURIComponent(brand.name)}`}
+                  href={`/marques/${brand.slug}`}
                   className="rounded-xl border border-[#EAE6E1] bg-white p-5 text-center transition hover:bg-[#FAF8F6]"
                 >
                   <p className="text-base font-semibold tracking-wide text-[#1F1F1F]">

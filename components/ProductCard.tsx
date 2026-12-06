@@ -1,9 +1,8 @@
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
-import { Star, Heart, ShoppingBag } from "lucide-react";
-import { useCart } from "@/context/CartContext";
+import { Star, Heart } from "lucide-react";
+import AddToCartButton from "@/components/AddToCartButton";
+import { slugifyBrand } from "@/lib/brand-utils";
 
 export interface Product {
   id: number;
@@ -40,7 +39,6 @@ export default function ProductCard({
   const isBestseller = product.is_bestseller === true;
   const displayBadge =
     badge ?? (isBestseller ? "BEAUTY5 -5%" : category);
-  const { addToCart } = useCart();
   const discountPercent =
     typeof oldPrice === "number" && oldPrice > price
       ? Math.round(((oldPrice - price) / oldPrice) * 100)
@@ -88,7 +86,7 @@ export default function ProductCard({
       <div className="flex flex-1 flex-col justify-between p-4">
         <div>
           <Link
-            href={`/?brand=${encodeURIComponent(brand)}`}
+            href={`/marques/${slugifyBrand(brand)}`}
             className="text-[11px] font-medium uppercase tracking-wider text-[#8C857E] transition hover:text-[#1F1F1F]"
           >
             {brand}
@@ -136,24 +134,17 @@ export default function ProductCard({
             >
               Découvrir
             </Link>
-            <button
-              type="button"
-              aria-label={`Ajouter ${name} au panier`}
-              onClick={() =>
-                addToCart({
-                  id,
-                  brand,
-                  name,
-                  price,
-                  image_url: image,
-                  category,
-                  is_bestseller: isBestseller,
-                })
-              }
-              className="rounded-full border border-[#EAE6E1] p-2 text-[#1F1F1F] transition hover:bg-[#1F1F1F] hover:text-white"
-            >
-              <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
-            </button>
+            <AddToCartButton
+              product={{
+                id,
+                brand,
+                name,
+                price,
+                image_url: image,
+                category,
+                is_bestseller: isBestseller,
+              }}
+            />
           </div>
         </div>
       </div>

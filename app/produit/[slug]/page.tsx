@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Star, ShieldCheck, Truck, RotateCcw } from "lucide-react";
-import AddToCartButton from "@/app/product/[id]/AddToCartButton";
+import AddToCartButton from "@/components/AddToCartButton";
 import QuickOrderForm from "@/components/QuickOrderForm";
 import { supabase } from "@/lib/supabase";
 
@@ -156,7 +156,18 @@ export default async function ProductDetailPage({
               : "Aucune description disponible pour ce produit."}
           </p>
 
-          <AddToCartButton product={product} />
+          <AddToCartButton
+            product={{
+              id: product.id,
+              brand: product.brand,
+              name: product.name,
+              price,
+              image_url: product.image_url,
+              category: product.category,
+              is_bestseller: product.is_bestseller === true,
+            }}
+            fullWidth
+          />
 
           <QuickOrderForm
             product={{

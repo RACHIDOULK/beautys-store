@@ -8,7 +8,7 @@ export default function CartLink() {
   const { cartCount } = useCart();
 
   return (
-    <Link href="/cart" className="flex flex-col items-center gap-1 text-[10px] font-medium uppercase tracking-wider hover:text-pink-600 transition relative">
+    <Link href="/panier" className="flex flex-col items-center gap-1 text-[10px] font-medium uppercase tracking-wider hover:text-pink-600 transition relative">
       <ShoppingBag className="w-5 h-5" strokeWidth={1.5} />
       <span className="hidden md:block">Panier</span>
       {cartCount > 0 && (

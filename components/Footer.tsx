@@ -115,7 +115,7 @@ export default function Footer() {
               </Link>
             </li>
             <li>
-              <Link href="/cart" className="transition hover:text-[#1F1F1F]">
+              <Link href="/panier" className="transition hover:text-[#1F1F1F]">
                 Mon panier
               </Link>
             </li>

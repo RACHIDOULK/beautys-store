@@ -1,8 +1,15 @@
 "use client";
 
-import { createContext, useContext, useState, ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 
-type CartItem = {
+export interface CartItem {
   id: number;
   brand: string;
   name: string;
@@ -11,9 +18,9 @@ type CartItem = {
   category: string | null;
   is_bestseller: boolean;
   quantity: number;
-};
+}
 
-type CartProduct = Omit<CartItem, "quantity">;
+export type CartProduct = Omit<CartItem, "quantity">;
 
 type CartContextType = {
   cart: CartItem[];
@@ -25,46 +32,179 @@ type CartContextType = {
   cartTotal: number;
 };
 
+const STORAGE_KEY = "beautys_ma_cart_v1";
+const EMPTY_CART: CartItem[] = [];
+const listeners = new Set<() => void>();
+let cartSnapshot = EMPTY_CART;
+let initialized = false;
+
+function isCartItem(value: unknown): value is CartItem {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return false;
+  }
+
+  const item = value as Record<string, unknown>;
+  return (
+    typeof item.id === "number" &&
+    Number.isSafeInteger(item.id) &&
+    item.id > 0 &&
+    typeof item.brand === "string" &&
+    typeof item.name === "string" &&
+    typeof item.price === "number" &&
+    Number.isFinite(item.price) &&
+    item.price > 0 &&
+    typeof item.image_url === "string" &&
+    (item.category === null || typeof item.category === "string") &&
+    typeof item.is_bestseller === "boolean" &&
+    typeof item.quantity === "number" &&
+    Number.isInteger(item.quantity) &&
+    item.quantity >= 1 &&
+    item.quantity <= 99
+  );
+}
+
+function readStoredCart(): CartItem[] {
+  if (typeof window === "undefined") return EMPTY_CART;
+
+  let saved: string | null;
+  try {
+    saved = window.localStorage.getItem(STORAGE_KEY);
+  } catch (error) {
+    console.error("Could not read the saved cart:", error);
+    return EMPTY_CART;
+  }
+
+  if (saved === null) return EMPTY_CART;
+
+  try {
+    const parsed: unknown = JSON.parse(saved);
+    if (!Array.isArray(parsed)) {
+      throw new Error("Saved cart data is not an array.");
+    }
+    return parsed.filter(isCartItem);
+  } catch (error) {
+    console.error("Could not parse the saved cart:", error);
+    return EMPTY_CART;
+  }
+}
+
+function getCartSnapshot() {
+  if (typeof window !== "undefined" && !initialized) {
+    cartSnapshot = readStoredCart();
+    initialized = true;
+  }
+  return cartSnapshot;
+}
+
+function getServerCartSnapshot() {
+  return EMPTY_CART;
+}
+
+function notifySubscribers() {
+  for (const listener of listeners) {
+    listener();
+  }
+}
+
+function handleStorage(event: StorageEvent) {
+  if (event.key !== STORAGE_KEY && event.key !== null) return;
+  cartSnapshot = readStoredCart();
+  initialized = true;
+  notifySubscribers();
+}
+
+function subscribeToCart(listener: () => void) {
+  listeners.add(listener);
+  if (listeners.size === 1 && typeof window !== "undefined") {
+    window.addEventListener("storage", handleStorage);
+  }
+
+  return () => {
+    listeners.delete(listener);
+    if (listeners.size === 0 && typeof window !== "undefined") {
+      window.removeEventListener("storage", handleStorage);
+    }
+  };
+}
+
+function updateCart(update: (current: CartItem[]) => CartItem[]) {
+  const nextCart = update(getCartSnapshot());
+  cartSnapshot = nextCart;
+  initialized = true;
+
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextCart));
+  } catch (error) {
+    console.error("Could not save the cart:", error);
+  }
+
+  notifySubscribers();
+}
+
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const cart = useSyncExternalStore(
+    subscribeToCart,
+    getCartSnapshot,
+    getServerCartSnapshot,
+  );
 
-  const addToCart = (product: CartProduct) => {
-    setCart((prev) => {
-      const existing = prev.find((item) => item.id === product.id);
+  const addToCart = useCallback((product: CartProduct) => {
+    updateCart((current) => {
+      const existing = current.find((item) => item.id === product.id);
       if (existing) {
-        return prev.map((item) =>
-          item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
+        return current.map((item) =>
+          item.id === product.id
+            ? { ...item, quantity: Math.min(99, item.quantity + 1) }
+            : item,
         );
       }
-      return [...prev, { ...product, quantity: 1 }];
+      return [...current, { ...product, quantity: 1 }];
     });
-  };
+  }, []);
 
-  const removeFromCart = (id: number) => {
-    setCart((prev) => prev.filter((item) => item.id !== id));
-  };
+  const removeFromCart = useCallback((id: number) => {
+    updateCart((current) => current.filter((item) => item.id !== id));
+  }, []);
 
-  const updateQuantity = (id: number, quantity: number) => {
-    if (quantity < 1) return;
-    setCart((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, quantity } : item))
+  const updateQuantity = useCallback((id: number, quantity: number) => {
+    if (!Number.isInteger(quantity)) return;
+    if (quantity <= 0) {
+      removeFromCart(id);
+      return;
+    }
+
+    updateCart((current) =>
+      current.map((item) =>
+        item.id === id
+          ? { ...item, quantity: Math.min(99, quantity) }
+          : item,
+      ),
     );
-  };
+  }, [removeFromCart]);
 
-  const clearCart = () => {
-    setCart([]);
-  };
+  const clearCart = useCallback(() => {
+    updateCart(() => EMPTY_CART);
+  }, []);
 
-  const cartCount = cart.reduce((total, item) => total + item.quantity, 0);
-  const cartTotal = cart.reduce((total, item) => total + item.price * item.quantity, 0);
-
-  return (
-    <CartContext.Provider value={{ cart, addToCart, removeFromCart, updateQuantity, clearCart, cartCount, cartTotal }}>
-      {children}
-    </CartContext.Provider>
+  const value = useMemo(
+    () => ({
+      cart,
+      addToCart,
+      removeFromCart,
+      updateQuantity,
+      clearCart,
+      cartCount: cart.reduce((total, item) => total + item.quantity, 0),
+      cartTotal: cart.reduce(
+        (total, item) => total + item.price * item.quantity,
+        0,
+      ),
+    }),
+    [addToCart, cart, clearCart, removeFromCart, updateQuantity],
   );
+
+  return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }
 
 export function useCart() {

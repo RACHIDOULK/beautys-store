@@ -2,6 +2,7 @@ import { cacheLife } from "next/cache";
 import { notFound } from "next/navigation";
 import CategoryCatalogClient from "@/components/CategoryCatalogClient";
 import type { Product } from "@/components/ProductCard";
+import { getBrandOptions } from "@/lib/brand-utils";
 import { supabase } from "@/lib/supabase";
 
 type CategoryName = "Soin" | "Maquillage" | "Cheveux" | "Parfums";
@@ -13,15 +14,6 @@ const categories: Record<string, { name: string; value: CategoryName }> = {
   cheveux: { name: "Cheveux", value: "Cheveux" },
   parfums: { name: "Parfums", value: "Parfums" },
 };
-
-function slugifyBrand(brand: string) {
-  return brand
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
-}
 
 async function getCategoryProducts(
   category: CategoryName,
@@ -45,18 +37,7 @@ async function getCategoryProducts(
   }
 
   const products = data ?? [];
-  const brands = Array.from(
-    new Map(
-      products.map((product) => [
-        product.brand,
-        {
-          id: product.brand,
-          name: product.brand,
-          slug: slugifyBrand(product.brand),
-        },
-      ]),
-    ).values(),
-  ).sort((a, b) => a.name.localeCompare(b.name));
+  const brands = getBrandOptions(products.map((product) => product.brand));
 
   return { products, brands, error: null };
 }

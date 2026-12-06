@@ -1,87 +1,17 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import CartLink from "@/components/CartLink";
+import SearchBar from "@/components/SearchBar";
 import UserNav from "@/components/UserNav";
 
-type SearchFormProps = {
-  searchQuery?: string;
-  categoryQuery?: string;
-  brandQuery?: string;
-  concernFilter?: string;
-};
-
 const brands = [
+  { name: "ISDIN", slug: "isdin" },
   { name: "CeraVe", slug: "cerave" },
   { name: "The Ordinary", slug: "the-ordinary" },
   { name: "La Roche-Posay", slug: "la-roche-posay" },
 ];
-
-function SearchForm({
-  searchQuery = "",
-  categoryQuery = "",
-  brandQuery = "",
-  concernFilter,
-}: SearchFormProps) {
-  const key = `${searchQuery}:${categoryQuery}:${brandQuery}:${concernFilter ?? ""}`;
-
-  return (
-    <form
-      key={key}
-      action="/"
-      role="search"
-      className="mx-6 hidden max-w-md flex-1 md:flex"
-    >
-      <div className="relative w-full">
-        <input
-          type="search"
-          name="search"
-          defaultValue={searchQuery}
-          placeholder="Rechercher un produit ou une marque..."
-          className="w-full rounded-full border border-[#EAE6E1] bg-[#FAF8F6] py-2 pl-4 pr-10 text-sm text-[#1F1F1F] placeholder-[#8C857E] transition focus:border-[#C58F99] focus:outline-none"
-        />
-        {categoryQuery && (
-          <input type="hidden" name="category" value={categoryQuery} />
-        )}
-        {brandQuery && <input type="hidden" name="brand" value={brandQuery} />}
-        {concernFilter && (
-          <input type="hidden" name="concern" value={concernFilter} />
-        )}
-        <span className="absolute right-3.5 top-2.5 text-[#8C857E]">
-          <svg
-            className="h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={1.5}
-              d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z"
-            />
-          </svg>
-        </span>
-      </div>
-    </form>
-  );
-}
-
-function SearchFormFromUrl() {
-  const searchParams = useSearchParams();
-
-  return (
-    <SearchForm
-      searchQuery={searchParams.get("search") ?? ""}
-      categoryQuery={searchParams.get("category") ?? ""}
-      brandQuery={searchParams.get("brand") ?? ""}
-      concernFilter={searchParams.get("concern") ?? undefined}
-    />
-  );
-}
 
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -137,9 +67,9 @@ export default function Header() {
           BEAUTYS<span className="font-semibold text-[#C58F99]">.MA</span>
         </Link>
 
-        <Suspense fallback={<SearchForm />}>
-          <SearchFormFromUrl />
-        </Suspense>
+        <div className="mx-6 hidden max-w-md flex-1 md:flex">
+          <SearchBar />
+        </div>
 
         <div className="flex items-center gap-4 text-sm text-[#1F1F1F]">
           <Link
@@ -214,16 +144,22 @@ export default function Header() {
           </li>
           <li className="group relative py-2.5">
             <Link
-              href="/?category=Marques"
+              href="/marques"
               className="flex items-center gap-1 transition hover:text-[#C58F99]"
             >
               Marques <span className="text-xs opacity-60">▾</span>
             </Link>
             <div className="invisible absolute left-0 top-full z-50 w-48 rounded-lg border border-[#EAE6E1] bg-white py-2 opacity-0 shadow-sm transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+              <Link
+                href="/marques"
+                className="block px-4 py-2 hover:bg-[#FAF8F6]"
+              >
+                Toutes les marques
+              </Link>
               {brands.map((brand) => (
                 <Link
                   key={brand.slug}
-                  href={`/?brand=${encodeURIComponent(brand.name)}`}
+                  href={`/marques/${brand.slug}`}
                   className="block px-4 py-2 hover:bg-[#FAF8F6]"
                 >
                   {brand.name}
@@ -269,7 +205,7 @@ export default function Header() {
           <Link href="/categorie/cheveux" className="block py-1.5">
             Cheveux
           </Link>
-          <Link href="/?category=Marques" className="block py-1.5">
+          <Link href="/marques" className="block py-1.5">
             Marques
           </Link>
           <Link
