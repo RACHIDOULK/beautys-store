@@ -3,6 +3,7 @@ import { errorResponse } from "@/lib/admin-server";
 
 type CheckoutProduct = {
   id: number;
+  name: string;
   price: number | string;
   category: string | null;
   is_bestseller: boolean;
@@ -138,7 +139,7 @@ export async function POST(request: Request) {
   });
   const { data: products, error: productsError } = await orderClient
     .from("products")
-    .select("id, price, category, is_bestseller")
+    .select("id, name, price, category, is_bestseller")
     .in("id", lines.map((line) => line.id))
     .returns<CheckoutProduct[]>();
 
@@ -151,6 +152,12 @@ export async function POST(request: Request) {
   }
 
   const productsById = new Map(products.map((product) => [product.id, product]));
+  const orderItems: {
+    product_id: number;
+    product_title: string;
+    quantity: number;
+    unit_price: number;
+  }[] = [];
   let subtotalCents = 0;
   let eligibleSubtotalCents = 0;
 
@@ -161,6 +168,8 @@ export async function POST(request: Request) {
       !product ||
       !Number.isFinite(price) ||
       price <= 0 ||
+      typeof product.name !== "string" ||
+      product.name.trim().length === 0 ||
       typeof product.is_bestseller !== "boolean"
     ) {
       console.error("Order API encountered invalid product pricing or promotion data.");
@@ -169,6 +178,12 @@ export async function POST(request: Request) {
 
     const lineTotalCents = Math.round(price * 100) * line.quantity;
     subtotalCents += lineTotalCents;
+    orderItems.push({
+      product_id: product.id,
+      product_title: product.name,
+      quantity: line.quantity,
+      unit_price: price,
+    });
     if (product.category === "Parfums" && product.is_bestseller) {
       eligibleSubtotalCents += lineTotalCents;
     }
@@ -185,30 +200,29 @@ export async function POST(request: Request) {
     ? Math.round((eligibleSubtotalCents * 5) / 100)
     : 0;
   const totalCents = subtotalCents - discountCents;
-  const { data: order, error: orderError } = await orderClient
-    .from("orders")
-    .insert({
-      user_id: authData.user.id,
-      total_amount: totalCents / 100,
-      status: "pending",
-      customer_name: customerName,
-      phone,
-      address,
-      city,
-      coupon_code: couponCode || null,
-      discount_amount: discountCents / 100,
-    })
-    .select("id")
-    .single();
+  const { data: orderId, error: orderError } = await orderClient.rpc(
+    "create_order_with_items",
+    {
+      p_user_id: authData.user.id,
+      p_total_amount: totalCents / 100,
+      p_customer_name: customerName,
+      p_phone: phone,
+      p_address: address,
+      p_city: city,
+      p_coupon_code: couponCode || null,
+      p_discount_amount: discountCents / 100,
+      p_items: orderItems,
+    },
+  );
 
-  if (orderError || !order) {
+  if (orderError || typeof orderId !== "string") {
     console.error("Order API could not save an order:", orderError?.message);
     return errorResponse("حدث خطأ أثناء إتمام الطلب. يرجى المحاولة مرة أخرى.", 500);
   }
 
   return Response.json(
     {
-      order,
+      order: { id: orderId },
       subtotal: subtotalCents / 100,
       discount: discountCents / 100,
       total: totalCents / 100,

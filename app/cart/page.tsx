@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
 import { Trash2, ArrowRight, ShieldCheck, Truck } from "lucide-react";
@@ -125,8 +126,15 @@ export default function CartPage() {
           <div className="border-t border-gray-200">
             {cart.map((item) => (
               <div key={item.id} className="flex items-center gap-4 md:gap-6 border-b border-gray-200 py-6">
-                <div className="w-24 h-24 bg-gray-50 rounded-lg flex items-center justify-center p-2 shrink-0">
-                  <img src={item.image_url} alt={item.name} className="w-full h-full object-contain mix-blend-multiply" />
+                <div className="relative w-24 h-24 bg-gray-50 rounded-lg flex items-center justify-center p-2 shrink-0">
+                  <Image
+                    src={item.image_url}
+                    alt={item.name}
+                    className="object-contain mix-blend-multiply"
+                    fill
+                    sizes="96px"
+                    unoptimized
+                  />
                 </div>
 
                 <div className="flex-1">

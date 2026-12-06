@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { Star, Heart, ShoppingBag } from "lucide-react";
 import { useCart } from "@/context/CartContext";
@@ -70,13 +71,16 @@ export default function ProductCard({
         </button>
 
         <Link
-          href={`/product/${id}`}
-          className="block aspect-square overflow-hidden bg-[#FAF8F6]"
+          href={`/produit/${id}`}
+          className="relative block aspect-square overflow-hidden bg-[#FAF8F6]"
         >
-          <img
+          <Image
             src={image}
             alt={name}
             className="h-full w-full object-contain p-3 transition-transform duration-300 group-hover:scale-105"
+            fill
+            sizes="(max-width: 768px) 50vw, 25vw"
+            unoptimized
           />
         </Link>
       </div>
@@ -89,7 +93,7 @@ export default function ProductCard({
           >
             {brand}
           </Link>
-          <Link href={`/product/${id}`}>
+          <Link href={`/produit/${id}`}>
             <h3 className="mt-1 line-clamp-2 text-sm font-medium text-[#1F1F1F] transition group-hover:text-[#C58F99]">
               {name}
             </h3>
@@ -127,7 +131,7 @@ export default function ProductCard({
 
           <div className="flex gap-2">
             <Link
-              href={`/product/${id}`}
+              href={`/produit/${id}`}
               className="rounded-full border border-[#EAE6E1] bg-[#FAF8F6] px-3 py-1.5 text-xs font-medium text-[#1F1F1F] transition hover:bg-[#1F1F1F] hover:text-white"
             >
               Découvrir

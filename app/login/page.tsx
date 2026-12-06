@@ -5,6 +5,20 @@ import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 
+function getPostLoginPath() {
+  const nextPath = new URLSearchParams(window.location.search).get("next");
+  if (!nextPath?.startsWith("/") || nextPath.startsWith("//")) {
+    return "/account";
+  }
+
+  const target = new URL(nextPath, window.location.origin);
+  if (target.origin !== window.location.origin) {
+    return "/account";
+  }
+
+  return `${target.pathname}${target.search}${target.hash}`;
+}
+
 export default function LoginPage() {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
@@ -22,7 +36,7 @@ export default function LoginPage() {
       if (isLogin) {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) setMessage(error.message);
-        else router.push("/account");
+        else router.push(getPostLoginPath());
       } else {
         const { error } = await supabase.auth.signUp({ email, password });
         if (error) setMessage(error.message);

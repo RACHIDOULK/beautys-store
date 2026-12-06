@@ -1,3 +1,5 @@
+import Image from "next/image";
+
 export default function HeroBanner() {
   return (
     <div className="container mx-auto px-4 py-8">
@@ -18,10 +20,13 @@ export default function HeroBanner() {
         </div>
 
         <div className="hidden md:block absolute right-0 top-0 h-full w-1/2">
-          <img
+          <Image
             src="https://images.unsplash.com/photo-1617897903246-719242758050?q=80&w=1000&auto=format&fit=crop"
             alt="Beauty Products"
-            className="w-full h-full object-cover"
+            className="object-cover"
+            fill
+            sizes="50vw"
+            unoptimized
           />
           <div className="absolute inset-0 bg-gradient-to-r from-gray-100 via-transparent to-transparent"></div>
         </div>
