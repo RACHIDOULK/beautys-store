@@ -18,8 +18,9 @@ const geistMono = Geist_Mono({
 
 const elMessiri = El_Messiri({
   subsets: ["latin"],
-  weight: ["500", "600"],
+  weight: ["500", "600", "700"],
   variable: "--font-el-messiri",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -34,9 +35,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr">
+    <html lang="fr" className={elMessiri.variable}>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${elMessiri.variable} flex min-h-screen flex-col bg-white text-[#1F1F1F] antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col bg-white text-[#1F1F1F] antialiased`}
       >
         <CartProvider>
           <Header />

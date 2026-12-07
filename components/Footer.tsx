@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Logo from "@/components/Logo";
 
 const contactEmail = "contact@beautys.ma";
 const contactPhone = "+212695338801";
@@ -61,12 +62,7 @@ export default function Footer() {
 
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-12 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
         <div>
-          <Link
-            href="/"
-            className="text-xl font-light uppercase tracking-[0.2em] text-[#1F1F1F]"
-          >
-            BEAUTYS<span className="font-semibold text-[#C58F99]">.MA</span>
-          </Link>
+          <Logo size="sm" />
           <p className="mt-3 text-xs leading-relaxed text-[#7A746E]">
             Votre destination skincare et beauté au Maroc. Sélection rigoureuse
             des meilleures marques internationales.

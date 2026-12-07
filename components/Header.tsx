@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import CartLink from "@/components/CartLink";
+import Logo from "@/components/Logo";
 import SearchBar from "@/components/SearchBar";
 import UserNav from "@/components/UserNav";
 
@@ -60,12 +61,9 @@ export default function Header() {
           </svg>
         </button>
 
-        <Link
-          href="/"
-          className="shrink-0 text-2xl font-light uppercase tracking-[0.2em] text-[#1F1F1F]"
-        >
-          BEAUTYS<span className="font-semibold text-[#C58F99]">.MA</span>
-        </Link>
+        <div className="shrink-0">
+          <Logo size="md" />
+        </div>
 
         <div className="mx-6 hidden max-w-md flex-1 md:flex">
           <SearchBar />
