@@ -1,0 +1,6 @@
+.venv/
+.env
+!.env.example
+raw_products.xlsx
+cleaned_products.csv
+__pycache__/

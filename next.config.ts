@@ -2,6 +2,17 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "parasalma.ma",
+        port: "",
+        pathname: "/media/**",
+        search: "",
+      },
+    ],
+  },
   experimental: {
     agentFeedback: true,
   },
