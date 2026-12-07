@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import {
   El_Messiri,
-  Cormorant_Garamond,
+  Cinzel,
   Geist,
   Geist_Mono,
 } from "next/font/google";
@@ -28,11 +28,10 @@ const elMessiri = El_Messiri({
   display: "swap",
 });
 
-const cormorant = Cormorant_Garamond({
+const cinzel = Cinzel({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  style: ["normal", "italic"],
-  variable: "--font-cormorant",
+  weight: ["600", "700"],
+  variable: "--font-cinzel",
   display: "swap",
 });
 
@@ -50,7 +49,7 @@ export default function RootLayout({
   return (
     <html
       lang="fr"
-      className={`${elMessiri.variable} ${cormorant.variable}`}
+      className={`${elMessiri.variable} ${cinzel.variable}`}
     >
       <body
         className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col bg-white text-[#1F1F1F] antialiased`}
