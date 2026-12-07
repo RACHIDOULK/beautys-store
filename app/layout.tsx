@@ -1,10 +1,5 @@
 import type { Metadata } from "next";
-import {
-  El_Messiri,
-  Cinzel,
-  Geist,
-  Geist_Mono,
-} from "next/font/google";
+import { El_Messiri, Geist, Geist_Mono } from "next/font/google";
 import { CartProvider } from "@/context/CartContext";
 import Header from "@/components/Header";
 import WhatsAppButton from "@/components/WhatsAppButton";
@@ -23,15 +18,8 @@ const geistMono = Geist_Mono({
 
 const elMessiri = El_Messiri({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-el-messiri",
-  display: "swap",
-});
-
-const cinzel = Cinzel({
-  subsets: ["latin"],
   weight: ["600", "700"],
-  variable: "--font-cinzel",
+  variable: "--font-el-messiri",
   display: "swap",
 });
 
@@ -47,10 +35,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="fr"
-      className={`${elMessiri.variable} ${cinzel.variable}`}
-    >
+    <html lang="fr" className={elMessiri.variable}>
       <body
         className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col bg-white text-[#1F1F1F] antialiased`}
       >

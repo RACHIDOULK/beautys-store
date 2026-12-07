@@ -7,16 +7,19 @@ interface LogoProps {
 
 export default function Logo({ size = "md" }: LogoProps) {
   const sizeClasses = {
-    sm: "text-xl tracking-[0.18em]",
-    md: "text-2xl sm:text-[32px] tracking-[0.2em]",
-    lg: "text-3xl sm:text-[40px] tracking-[0.22em]",
+    sm: "text-2xl tracking-[0.18em]",
+    md: "text-3xl sm:text-[34px] tracking-[0.2em]",
+    lg: "text-4xl sm:text-[42px] tracking-[0.22em]",
   }[size];
 
   return (
     <Link
       href="/"
       aria-label="BEAUTYS - Accueil"
-      style={{ fontFamily: "var(--font-cinzel), var(--font-el-messiri), serif" }}
+      style={{
+        fontFamily: "var(--font-el-messiri), sans-serif",
+        WebkitTextStroke: "0.4px currentColor",
+      }}
       className={`${sizeClasses} group inline-flex select-none items-baseline font-bold leading-none transition-opacity hover:opacity-85`}
     >
       <span className="text-[#1F1F1F]">BEAUT</span>
