@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import CartLink from "@/components/CartLink";
 import Logo from "@/components/Logo";
+import MegaNav from "@/components/MegaNav";
 import SearchBar from "@/components/SearchBar";
 import UserNav from "@/components/UserNav";
 
@@ -76,74 +77,7 @@ export default function Header() {
         </div>
       </div>
 
-      <nav
-        aria-label="Navigation principale"
-        style={{ fontFamily: "var(--font-menu), sans-serif" }}
-        className="border-b border-t border-[#EAE6E1] bg-white"
-      >
-        <div className="mx-auto flex h-12 max-w-[1400px] items-center justify-start gap-6 overflow-x-auto whitespace-nowrap px-4 text-[13.5px] font-semibold tracking-[0.01em] text-[#1F1F1F] no-scrollbar sm:gap-7 sm:px-6 sm:text-[14px] lg:justify-center lg:px-10 xl:gap-9">
-          <Link
-            href="/categorie/maquillage"
-            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
-          >
-            Maquillage
-          </Link>
-          <Link
-            href="/categorie/parfum"
-            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
-          >
-            Parfum
-          </Link>
-          <Link
-            href="/categorie/soin"
-            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
-          >
-            Soin Visage
-          </Link>
-          <Link
-            href="/categorie/corps-bain"
-            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
-          >
-            Corps &amp; Bain
-          </Link>
-          <Link
-            href="/categorie/cheveux"
-            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
-          >
-            Cheveux
-          </Link>
-          <Link
-            href="/korean-beauty"
-            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
-          >
-            Korean Beauty
-          </Link>
-          <Link
-            href="/nouveautes-tendances"
-            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
-          >
-            Nouveautés &amp; Tendances
-          </Link>
-          <Link
-            href="/marques"
-            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
-          >
-            Marques
-          </Link>
-          <Link
-            href="/beautys-collection"
-            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent font-bold text-[#9D2E6B] transition-colors hover:border-[#9D2E6B]"
-          >
-            Beautys Collection
-          </Link>
-          <Link
-            href="/bons-plans-cadeaux"
-            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
-          >
-            Bons plans &amp; Cadeaux
-          </Link>
-        </div>
-      </nav>
+      <MegaNav />
 
       {mobileMenuOpen && (
         <nav
