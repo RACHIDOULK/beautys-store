@@ -7,13 +7,6 @@ import Logo from "@/components/Logo";
 import SearchBar from "@/components/SearchBar";
 import UserNav from "@/components/UserNav";
 
-const brands = [
-  { name: "ISDIN", slug: "isdin" },
-  { name: "CeraVe", slug: "cerave" },
-  { name: "The Ordinary", slug: "the-ordinary" },
-  { name: "La Roche-Posay", slug: "la-roche-posay" },
-];
-
 export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -85,132 +78,83 @@ export default function Header() {
 
       <nav
         aria-label="Navigation principale"
-        className="hidden border-t border-[#F3EFEA] bg-white lg:block"
+        className="hidden border-t border-[#F0ECE6] bg-white lg:block"
       >
-        <ul className="mx-auto flex h-11 max-w-7xl items-center justify-center gap-8 px-8 text-sm text-[#2C2C2C]">
-          <li>
-            <Link href="/" className="font-medium transition hover:text-[#C58F99]">
-              Nouveautés
-            </Link>
-          </li>
-          <li className="group relative py-2.5">
-            <Link
-              href="/categorie/soin"
-              className="flex items-center gap-1 transition hover:text-[#C58F99]"
-            >
-              Soin Visage <span className="text-xs opacity-60">▾</span>
-            </Link>
-            <div className="invisible absolute left-0 top-full z-50 w-56 rounded-lg border border-[#EAE6E1] bg-white py-2 opacity-0 shadow-sm transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-              {brands.map((brand) => (
-                <Link
-                  key={brand.slug}
-                  href={`/categorie/soin?brand=${brand.slug}`}
-                  className="block px-4 py-2 hover:bg-[#FAF8F6]"
-                >
-                  {brand.name}
-                </Link>
-              ))}
-              <Link
-                href="/categorie/soin?concern=acne"
-                className="block px-4 py-2 hover:bg-[#FAF8F6]"
-              >
-                Acné &amp; Boutons
-              </Link>
-              <Link
-                href="/categorie/soin?concern=dryness"
-                className="block px-4 py-2 hover:bg-[#FAF8F6]"
-              >
-                Peau Sèche
-              </Link>
-            </div>
-          </li>
-          <li>
-            <Link
-              href="/categorie/maquillage"
-              className="transition hover:text-[#C58F99]"
-            >
-              Maquillage
-            </Link>
-          </li>
-          <li>
-            <Link
-              href="/categorie/cheveux"
-              className="transition hover:text-[#C58F99]"
-            >
-              Cheveux
-            </Link>
-          </li>
-          <li className="group relative py-2.5">
-            <Link
-              href="/marques"
-              className="flex items-center gap-1 transition hover:text-[#C58F99]"
-            >
-              Marques <span className="text-xs opacity-60">▾</span>
-            </Link>
-            <div className="invisible absolute left-0 top-full z-50 w-48 rounded-lg border border-[#EAE6E1] bg-white py-2 opacity-0 shadow-sm transition-all duration-150 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
-              <Link
-                href="/marques"
-                className="block px-4 py-2 hover:bg-[#FAF8F6]"
-              >
-                Toutes les marques
-              </Link>
-              {brands.map((brand) => (
-                <Link
-                  key={brand.slug}
-                  href={`/marques/${brand.slug}`}
-                  className="block px-4 py-2 hover:bg-[#FAF8F6]"
-                >
-                  {brand.name}
-                </Link>
-              ))}
-            </div>
-          </li>
-          <li>
-            <Link
-              href="/categorie/parfums"
-              className="font-medium text-[#C58F99] transition hover:opacity-80"
-            >
-              Promotions
-            </Link>
-          </li>
-        </ul>
+        <div className="mx-auto flex h-11 max-w-7xl items-center justify-center gap-5 overflow-x-auto whitespace-nowrap px-4 text-xs font-bold text-[#1F1F1F] sm:gap-7 sm:px-6 sm:text-[13px] lg:px-8">
+          <Link
+            href="/nouveautes-tendances"
+            className="shrink-0 transition-colors hover:text-[#C58F99]"
+          >
+            Nouveautés &amp; Tendances
+          </Link>
+          <Link
+            href="/categorie/soin"
+            className="shrink-0 transition-colors hover:text-[#C58F99]"
+          >
+            Soin Visage
+          </Link>
+          <Link
+            href="/categorie/corps-bain"
+            className="shrink-0 transition-colors hover:text-[#C58F99]"
+          >
+            Corps &amp; Bain
+          </Link>
+          <Link
+            href="/categorie/parfum"
+            className="shrink-0 transition-colors hover:text-[#C58F99]"
+          >
+            Parfum
+          </Link>
+          <Link
+            href="/korean-beauty"
+            className="shrink-0 transition-colors hover:text-[#C58F99]"
+          >
+            Korean Beauty
+          </Link>
+          <Link
+            href="/beautys-collection"
+            className="shrink-0 transition-colors hover:text-[#C58F99]"
+          >
+            Beautys Collection
+          </Link>
+          <Link
+            href="/bons-plans-cadeaux"
+            className="shrink-0 text-[#C58F99] transition-opacity hover:opacity-80"
+          >
+            Bons plans &amp; Cadeaux
+          </Link>
+        </div>
       </nav>
 
       {mobileMenuOpen && (
         <nav
           id="mobile-navigation"
           aria-label="Navigation mobile"
-          className="space-y-3 border-t border-[#EAE6E1] bg-white px-4 py-4 text-sm text-[#2C2C2C] lg:hidden"
+          className="space-y-3 border-t border-[#EAE6E1] bg-white px-4 py-4 text-sm font-bold text-[#2C2C2C] lg:hidden"
         >
-          <Link href="/" className="block py-1.5 font-medium">
-            Nouveautés
+          <Link href="/nouveautes-tendances" className="block py-1.5">
+            Nouveautés &amp; Tendances
           </Link>
           <Link href="/categorie/soin" className="block py-1.5">
             Soin Visage
           </Link>
-          {brands.map((brand) => (
-            <Link
-              key={brand.slug}
-              href={`/categorie/soin?brand=${brand.slug}`}
-              className="block py-1.5 pl-4"
-            >
-              {brand.name}
-            </Link>
-          ))}
-          <Link href="/categorie/maquillage" className="block py-1.5">
-            Maquillage
+          <Link href="/categorie/corps-bain" className="block py-1.5">
+            Corps &amp; Bain
           </Link>
-          <Link href="/categorie/cheveux" className="block py-1.5">
-            Cheveux
+          <Link href="/categorie/parfum" className="block py-1.5">
+            Parfum
           </Link>
-          <Link href="/marques" className="block py-1.5">
-            Marques
+          <Link href="/korean-beauty" className="block py-1.5">
+            Korean Beauty
+          </Link>
+          <Link href="/beautys-collection" className="block py-1.5">
+            Beautys Collection
           </Link>
           <Link
-            href="/categorie/parfums"
-            className="block py-1.5 font-medium text-[#C58F99]"
+            href="/bons-plans-cadeaux"
+            className="block py-1.5 text-[#C58F99]"
           >
-            Promotions
+            Bons plans &amp; Cadeaux
           </Link>
         </nav>
       )}

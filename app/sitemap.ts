@@ -48,6 +48,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/categorie/maquillage",
     "/categorie/cheveux",
     "/categorie/parfums",
+    "/categorie/parfum",
+    "/categorie/corps-bain",
+    "/korean-beauty",
+    "/nouveautes-tendances",
+    "/beautys-collection",
+    "/bons-plans-cadeaux",
     "/faq",
     "/livraison",
     "/paiement",
@@ -72,16 +78,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: new URL(path, siteUrl).toString(),
       lastModified: now,
       changeFrequency:
-        path === "/nouveautes" || path === "/promotions"
+        path === "/nouveautes" ||
+        path === "/promotions" ||
+        path === "/nouveautes-tendances" ||
+        path === "/bons-plans-cadeaux"
           ? ("daily" as const)
           : ("weekly" as const),
       priority:
         path === ""
           ? 1
-          : path === "/nouveautes" || path === "/promotions"
+          : path === "/nouveautes" ||
+              path === "/promotions" ||
+              path === "/nouveautes-tendances" ||
+              path === "/bons-plans-cadeaux"
             ? 0.9
             : path.startsWith("/besoin/")
               ? 0.8
+              : path === "/categorie/parfum" ||
+                  path === "/categorie/corps-bain" ||
+                  path === "/korean-beauty" ||
+                  path === "/beautys-collection"
+                ? 0.8
             : 0.7,
     })),
     ...brands.map((brand) => ({
