@@ -78,48 +78,67 @@ export default function Header() {
 
       <nav
         aria-label="Navigation principale"
-        className="hidden border-t border-[#F0ECE6] bg-white lg:block"
+        style={{ fontFamily: "var(--font-menu), sans-serif" }}
+        className="border-b border-t border-[#EAE6E1] bg-white"
       >
-        <div className="mx-auto flex h-11 max-w-7xl items-center justify-center gap-5 overflow-x-auto whitespace-nowrap px-4 text-xs font-bold text-[#1F1F1F] sm:gap-7 sm:px-6 sm:text-[13px] lg:px-8">
+        <div className="mx-auto flex h-12 max-w-[1400px] items-center justify-start gap-6 overflow-x-auto whitespace-nowrap px-4 text-[13.5px] font-semibold tracking-[0.01em] text-[#1F1F1F] no-scrollbar sm:gap-7 sm:px-6 sm:text-[14px] lg:justify-center lg:px-10 xl:gap-9">
           <Link
-            href="/nouveautes-tendances"
-            className="shrink-0 transition-colors hover:text-[#C58F99]"
+            href="/categorie/maquillage"
+            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
           >
-            Nouveautés &amp; Tendances
+            Maquillage
+          </Link>
+          <Link
+            href="/categorie/parfum"
+            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
+          >
+            Parfum
           </Link>
           <Link
             href="/categorie/soin"
-            className="shrink-0 transition-colors hover:text-[#C58F99]"
+            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
           >
             Soin Visage
           </Link>
           <Link
             href="/categorie/corps-bain"
-            className="shrink-0 transition-colors hover:text-[#C58F99]"
+            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
           >
             Corps &amp; Bain
           </Link>
           <Link
-            href="/categorie/parfum"
-            className="shrink-0 transition-colors hover:text-[#C58F99]"
+            href="/categorie/cheveux"
+            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
           >
-            Parfum
+            Cheveux
           </Link>
           <Link
             href="/korean-beauty"
-            className="shrink-0 transition-colors hover:text-[#C58F99]"
+            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
           >
             Korean Beauty
           </Link>
           <Link
+            href="/nouveautes-tendances"
+            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
+          >
+            Nouveautés &amp; Tendances
+          </Link>
+          <Link
+            href="/marques"
+            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
+          >
+            Marques
+          </Link>
+          <Link
             href="/beautys-collection"
-            className="shrink-0 transition-colors hover:text-[#C58F99]"
+            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent font-bold text-[#9D2E6B] transition-colors hover:border-[#9D2E6B]"
           >
             Beautys Collection
           </Link>
           <Link
             href="/bons-plans-cadeaux"
-            className="shrink-0 text-[#C58F99] transition-opacity hover:opacity-80"
+            className="inline-flex h-full shrink-0 items-center border-b-2 border-transparent transition-colors hover:border-[#1F1F1F] hover:font-bold"
           >
             Bons plans &amp; Cadeaux
           </Link>

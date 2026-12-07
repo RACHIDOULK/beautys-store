@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
-import { El_Messiri, Geist, Geist_Mono } from "next/font/google";
+import {
+  El_Messiri,
+  Plus_Jakarta_Sans,
+  Geist,
+  Geist_Mono,
+} from "next/font/google";
 import { CartProvider } from "@/context/CartContext";
 import Header from "@/components/Header";
 import WhatsAppButton from "@/components/WhatsAppButton";
@@ -23,6 +28,13 @@ const elMessiri = El_Messiri({
   display: "swap",
 });
 
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-menu",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Beautys Morocco | Soins & Cosmétiques Authentiques au Maroc",
   description:
@@ -35,7 +47,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={elMessiri.variable}>
+    <html
+      lang="fr"
+      className={`${elMessiri.variable} ${jakarta.variable}`}
+    >
       <body
         className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col bg-white text-[#1F1F1F] antialiased`}
       >
