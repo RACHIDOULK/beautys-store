@@ -1,5 +1,10 @@
 import type { Metadata } from "next";
-import { El_Messiri, Geist, Geist_Mono } from "next/font/google";
+import {
+  El_Messiri,
+  Cormorant_Garamond,
+  Geist,
+  Geist_Mono,
+} from "next/font/google";
 import { CartProvider } from "@/context/CartContext";
 import Header from "@/components/Header";
 import WhatsAppButton from "@/components/WhatsAppButton";
@@ -23,6 +28,14 @@ const elMessiri = El_Messiri({
   display: "swap",
 });
 
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  style: ["normal", "italic"],
+  variable: "--font-cormorant",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "Beautys Morocco | Soins & Cosmétiques Authentiques au Maroc",
   description:
@@ -35,7 +48,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={elMessiri.variable}>
+    <html
+      lang="fr"
+      className={`${elMessiri.variable} ${cormorant.variable}`}
+    >
       <body
         className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col bg-white text-[#1F1F1F] antialiased`}
       >
