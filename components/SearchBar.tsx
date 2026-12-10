@@ -150,7 +150,7 @@ export default function SearchBar() {
         aria-expanded={open}
         aria-controls="product-search-results"
         autoComplete="off"
-        className="w-full rounded-full border border-[#EAE6E1] bg-[#FAF8F6] py-2 pl-4 pr-10 text-base text-[#1F1F1F] placeholder-[#8C857E] transition focus:border-[#C58F99] focus:outline-none"
+        className="w-full rounded-full border border-[#EAE6E1] bg-[#FAF8F6] py-2 pl-4 pr-10 text-lg text-[#1F1F1F] placeholder-[#8C857E] transition focus:border-[#C58F99] focus:outline-none"
       />
       <span
         aria-hidden="true"
@@ -160,7 +160,7 @@ export default function SearchBar() {
           <span className="text-xs">...</span>
         ) : (
           <svg
-            className="h-5 w-5"
+            className="h-6 w-6"
             fill="none"
             stroke="currentColor"
             viewBox="0 0 24 24"
