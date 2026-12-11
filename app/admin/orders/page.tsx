@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Package, Clock, CheckCircle, Truck, ArrowRight } from "lucide-react";
 
-type OrderStatus = "pending" | "shipped" | "delivered";
+type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered";
 
 type AdminOrderItem = {
   id: number;
@@ -140,6 +140,8 @@ export default function AdminOrdersPage() {
     switch (status) {
       case "pending":
         return <span className="bg-yellow-50 text-yellow-600 px-2 py-1 rounded text-xs font-bold flex items-center gap-1"><Clock className="w-3 h-3" /> En attente</span>;
+      case "confirmed":
+        return <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded text-xs font-bold flex items-center gap-1"><Clock className="w-3 h-3" /> Confirmée</span>;
       case "shipped":
         return <span className="bg-blue-50 text-blue-600 px-2 py-1 rounded text-xs font-bold flex items-center gap-1"><Truck className="w-3 h-3" /> Expédiée</span>;
       case "delivered":
@@ -239,13 +241,14 @@ export default function AdminOrdersPage() {
                         disabled={updatingOrderId === order.id}
                         onChange={(event) => {
                           const status = event.target.value;
-                          if (status === "pending" || status === "shipped" || status === "delivered") {
+                          if (status === "pending" || status === "confirmed" || status === "shipped" || status === "delivered") {
                             void updateStatus(order.id, status);
                           }
                         }}
                         className="text-sm border border-gray-300 rounded px-2 py-1 focus:outline-none focus:border-pink-500 disabled:opacity-50"
                       >
                         <option value="pending">En attente</option>
+                        <option value="confirmed">Confirmée</option>
                         <option value="shipped">Expédiée</option>
                         <option value="delivered">Livrée</option>
                       </select>

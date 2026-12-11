@@ -200,7 +200,8 @@ export async function POST(request: Request) {
     ? Math.round((eligibleSubtotalCents * 5) / 100)
     : 0;
   const totalCents = subtotalCents - discountCents;
-  const { data: orderId, error: orderError } = await orderClient.rpc(
+  let orderId: string | null = null;
+  const { data: rpcOrderId, error: rpcError } = await orderClient.rpc(
     "create_order_with_items",
     {
       p_user_id: authData.user.id,
@@ -215,8 +216,57 @@ export async function POST(request: Request) {
     },
   );
 
-  if (orderError || typeof orderId !== "string") {
-    console.error("Order API could not save an order:", orderError?.message);
+  if (!rpcError && typeof rpcOrderId === "string") {
+    orderId = rpcOrderId;
+  } else {
+    if (rpcError) {
+      console.error("Order API RPC failed, using direct insert:", rpcError.message);
+    }
+
+    const { data: insertedOrder, error: insertError } = await orderClient
+      .from("orders")
+      .insert({
+        user_id: authData.user.id,
+        total_amount: totalCents / 100,
+        status: "pending",
+        customer_name: customerName,
+        phone,
+        address,
+        city,
+        coupon_code: couponCode || null,
+        discount_amount: discountCents / 100,
+      })
+      .select("id")
+      .single();
+
+    if (insertError || typeof insertedOrder?.id !== "string") {
+      console.error("Order API could not save an order:", insertError?.message);
+      return errorResponse("حدث خطأ أثناء إتمام الطلب. يرجى المحاولة مرة أخرى.", 500);
+    }
+
+    const insertedOrderId = insertedOrder.id;
+    const { error: itemsError } = await orderClient
+      .from("order_items")
+      .insert(
+        orderItems.map((item) => ({
+          order_id: insertedOrderId,
+          product_id: item.product_id,
+          product_title: item.product_title,
+          quantity: item.quantity,
+          unit_price: item.unit_price,
+        })),
+      );
+
+    if (itemsError) {
+      await orderClient.from("orders").delete().eq("id", insertedOrderId);
+      console.error("Order API could not save order items:", itemsError.message);
+      return errorResponse("حدث خطأ أثناء إتمام الطلب. يرجى المحاولة مرة أخرى.", 500);
+    }
+
+    orderId = insertedOrderId;
+  }
+
+  if (!orderId) {
     return errorResponse("حدث خطأ أثناء إتمام الطلب. يرجى المحاولة مرة أخرى.", 500);
   }
 

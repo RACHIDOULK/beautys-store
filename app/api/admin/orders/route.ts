@@ -1,10 +1,15 @@
 import { createClient } from "@supabase/supabase-js";
 import { authorizeAdmin, errorResponse } from "@/lib/admin-server";
 
-type OrderStatus = "pending" | "shipped" | "delivered";
+type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered";
 
 function isOrderStatus(value: unknown): value is OrderStatus {
-  return value === "pending" || value === "shipped" || value === "delivered";
+  return (
+    value === "pending" ||
+    value === "confirmed" ||
+    value === "shipped" ||
+    value === "delivered"
+  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

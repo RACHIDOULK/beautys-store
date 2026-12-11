@@ -25,6 +25,8 @@ function getOrderStatus(status: string) {
   switch (status) {
     case "pending":
       return { label: "En attente", className: "bg-yellow-50 text-yellow-600" };
+    case "confirmed":
+      return { label: "Confirmée", className: "bg-blue-50 text-blue-600" };
     case "shipped":
       return { label: "Expédiée", className: "bg-blue-50 text-blue-600" };
     case "delivered":
