@@ -42,47 +42,47 @@ export async function POST(request: Request) {
     return errorResponse("Données de suivi invalides.", 400);
   }
 
-  if (!isRecord(body) || typeof body.query !== "string") {
+  if (
+    !isRecord(body) ||
+    typeof body.phone !== "string" ||
+    typeof body.orderId !== "string"
+  ) {
     return errorResponse("Données de suivi invalides.", 400);
   }
 
-  const query = body.query.trim();
-  if (query.length < 8 || query.length > 40) {
-    return errorResponse("Saisissez un téléphone ou un numéro de commande valide.", 400);
-  }
-
-  const authorizationHeader = request.headers.get("authorization");
-  const tokenMatch = authorizationHeader?.match(/^Bearer\s+(.+)$/i);
-  if (!tokenMatch) {
+  const phone = body.phone.trim();
+  const orderIdInput = body.orderId.trim().replace(/^#/, "");
+  const normalizedPhone = normalizePhone(phone);
+  const isFullOrderId =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      orderIdInput,
+    ) || /^[0-9a-f]{32}$/i.test(orderIdInput);
+  const compactOrderId = orderIdInput.replace(/-/g, "").toLowerCase();
+  if (
+    phone.length > 40 ||
+    normalizedPhone.length < 9 ||
+    orderIdInput.length > 40 ||
+    !isFullOrderId ||
+    !/^[0-9a-f]{32}$/.test(compactOrderId)
+  ) {
     return errorResponse(
-      "Connectez-vous au compte utilisé pour passer la commande.",
-      401,
+      "Saisissez un téléphone et l’Order ID complet.",
+      400,
     );
   }
+  const orderId = [
+    compactOrderId.slice(0, 8),
+    compactOrderId.slice(8, 12),
+    compactOrderId.slice(12, 16),
+    compactOrderId.slice(16, 20),
+    compactOrderId.slice(20),
+  ].join("-");
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !anonKey || !serviceRoleKey) {
+  if (!supabaseUrl || !serviceRoleKey) {
     console.error("Order tracking API is missing required server environment variables.");
     return errorResponse("Le suivi des commandes est momentanément indisponible.", 503);
-  }
-
-  const authClient = createClient(supabaseUrl, anonKey, {
-    auth: {
-      autoRefreshToken: false,
-      detectSessionInUrl: false,
-      persistSession: false,
-    },
-  });
-  const { data: authData, error: authError } = await authClient.auth.getUser(
-    tokenMatch[1],
-  );
-  if (authError || !authData.user) {
-    if (authError && authError.status !== 401) {
-      console.error("Order tracking API could not verify the user's session:", authError.message);
-    }
-    return errorResponse("Votre session a expiré. Connectez-vous à nouveau.", 401);
   }
 
   const orderClient = createClient(supabaseUrl, serviceRoleKey, {
@@ -95,60 +95,32 @@ export async function POST(request: Request) {
   const { data: orders, error } = await orderClient
     .from("orders")
     .select("id, status, customer_name, phone, city, total_amount, created_at")
-    .eq("user_id", authData.user.id)
-    .order("created_at", { ascending: false })
-    .limit(500)
+    .eq("id", orderId)
     .returns<TrackedOrderRecord[]>();
 
   if (error) {
-    console.error("Order tracking API could not fetch the user's orders:", error.message);
+    console.error("Order tracking API could not fetch the order:", error.message);
     return errorResponse("Le suivi des commandes est momentanément indisponible.", 500);
   }
 
-  const userOrders = orders ?? [];
-  const digits = query.replace(/\D/g, "");
-  const looksLikePhone = /^[+\d\s().-]+$/.test(query) && digits.length >= 9;
-  let matches: TrackedOrderRecord[];
-
-  if (looksLikePhone) {
-    const normalizedQuery = normalizePhone(query);
-    matches = userOrders.filter(
-      (order) =>
-        typeof order.phone === "string" &&
-        normalizePhone(order.phone) === normalizedQuery,
-    );
-  } else {
-    const orderIdPrefix = query
-      .replace(/^#/, "")
-      .replace(/-/g, "")
-      .toLowerCase();
-    if (!/^[0-9a-f]{8,32}$/.test(orderIdPrefix)) {
-      return errorResponse("Saisissez un téléphone ou un numéro de commande valide.", 400);
-    }
-    matches = userOrders.filter((order) =>
-      order.id.replace(/-/g, "").toLowerCase().startsWith(orderIdPrefix),
-    );
-    if (matches.length > 1) {
-      return errorResponse(
-        "Plusieurs commandes correspondent. Saisissez davantage de caractères.",
-        409,
-      );
-    }
-  }
-
-  if (matches.length === 0) {
+  const order = orders?.[0];
+  if (
+    !order ||
+    typeof order.phone !== "string" ||
+    normalizePhone(order.phone) !== normalizedPhone
+  ) {
     return errorResponse(
-      "Aucune commande ne correspond à cette recherche dans votre compte.",
+      "Aucune commande ne correspond à ce téléphone et à cet Order ID.",
       404,
     );
   }
-  if (matches.some((order) => typeof order.status !== "string")) {
+  if (typeof order.status !== "string") {
     console.error("Order tracking API encountered an invalid order status.");
     return errorResponse("Le suivi des commandes est momentanément indisponible.", 500);
   }
 
   return Response.json(
-    { orders: matches.map(toResponseOrder) },
+    { orders: [toResponseOrder(order)] },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

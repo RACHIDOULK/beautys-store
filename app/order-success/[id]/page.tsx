@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CheckCircle } from "lucide-react";
+import CopyOrderIdButton from "@/components/CopyOrderIdButton";
 
 export const instant = false;
 
@@ -17,6 +18,7 @@ export default async function OrderSuccessPage({ params }: { params: Promise<{ i
       <p className="text-xs text-gray-500 mb-8 font-mono break-all">
         {resolvedParams.id}
       </p>
+      <CopyOrderIdButton orderId={resolvedParams.id} />
 
       <div className="flex flex-col items-center gap-3 sm:flex-row">
         <Link

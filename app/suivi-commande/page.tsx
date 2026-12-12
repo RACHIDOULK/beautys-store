@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { supabase } from "@/lib/supabase";
 import OrderTrackingMap from "@/components/OrderTrackingMap";
 
 type TrackedOrder = {
@@ -42,7 +41,8 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
 };
 
 export default function SuiviCommandePage() {
-  const [query, setQuery] = useState("");
+  const [phone, setPhone] = useState("");
+  const [orderId, setOrderId] = useState("");
   const [orders, setOrders] = useState<TrackedOrder[] | null>(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -54,22 +54,16 @@ export default function SuiviCommandePage() {
     setLoading(true);
 
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session) {
-        setMessage("Connectez-vous au compte utilisé pour passer la commande.");
-        return;
-      }
-
       const response = await fetch("/api/orders/track", {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${session.access_token}`,
           "Content-Type": "application/json",
         },
         cache: "no-store",
-        body: JSON.stringify({ query }),
+        body: JSON.stringify({
+          phone: phone.trim(),
+          orderId: orderId.trim(),
+        }),
       });
       const result = (await response.json()) as TrackingResponse;
 
@@ -98,8 +92,8 @@ export default function SuiviCommandePage() {
           Suivre ma commande
         </h1>
         <p className="mt-2 text-sm text-[#6B655F]">
-          Recherchez votre commande avec le téléphone ou le numéro de commande
-          utilisé sur votre compte.
+          Saisissez le téléphone utilisé lors de l’achat et l’Order ID complet
+          pour vérifier votre commande.
         </p>
       </div>
 
@@ -107,25 +101,46 @@ export default function SuiviCommandePage() {
         onSubmit={handleTrack}
         className="space-y-4 rounded-2xl border border-[#EAE6E1] bg-[#FAF8F6] p-6"
       >
-        <div>
-          <label
-            htmlFor="tracking-query"
-            className="mb-1.5 block text-xs font-semibold text-[#1F1F1F]"
-          >
-            Téléphone ou numéro de commande
-          </label>
-          <input
-            id="tracking-query"
-            type="text"
-            required
-            minLength={8}
-            maxLength={40}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Téléphone ou les 8 premiers caractères de l'ID"
-            autoComplete="off"
-            className="h-11 w-full rounded-xl border border-[#DCD6CE] bg-white px-4 text-sm text-[#1F1F1F] focus:border-[#1F1F1F] focus:outline-none"
-          />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label
+              htmlFor="tracking-phone"
+              className="mb-1.5 block text-xs font-semibold text-[#1F1F1F]"
+            >
+              Numéro de téléphone
+            </label>
+            <input
+              id="tracking-phone"
+              type="tel"
+              required
+              maxLength={40}
+              autoComplete="tel"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              placeholder="Ex. : 06 12 34 56 78"
+              className="h-11 w-full rounded-xl border border-[#DCD6CE] bg-white px-4 text-sm text-[#1F1F1F] focus:border-[#1F1F1F] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="tracking-order-id"
+              className="mb-1.5 block text-xs font-semibold text-[#1F1F1F]"
+            >
+              Order ID
+            </label>
+            <input
+              id="tracking-order-id"
+              type="text"
+              required
+              minLength={32}
+              maxLength={40}
+              autoComplete="off"
+              value={orderId}
+              onChange={(event) => setOrderId(event.target.value)}
+              placeholder="UUID complet de la commande"
+              className="h-11 w-full rounded-xl border border-[#DCD6CE] bg-white px-4 font-mono text-sm text-[#1F1F1F] focus:border-[#1F1F1F] focus:outline-none"
+            />
+          </div>
         </div>
 
         <button
@@ -150,7 +165,7 @@ export default function SuiviCommandePage() {
         <div className="mt-8 space-y-6">
           {orders.length === 0 ? (
             <p className="rounded-xl border border-[#EAE6E1] bg-white p-6 text-center text-sm text-[#6B655F]">
-              Aucune commande trouvée dans votre compte avec cette recherche.
+              Aucune commande ne correspond à ce téléphone et à cet Order ID.
             </p>
           ) : (
             orders.map((order) => {

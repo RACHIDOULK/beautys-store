@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import CopyOrderIdButton from "@/components/CopyOrderIdButton";
 
 type QuickOrderFormProps = {
   product: {
@@ -126,12 +127,11 @@ export default function QuickOrderForm({ product }: QuickOrderFormProps) {
         <h3 className="text-lg font-medium text-[#1F1F1F]">
           Merci {customerName} !
         </h3>
-        <p className="text-xs text-[#6B655F]">
-          Numéro de commande :{" "}
-          <strong className="text-[#1F1F1F]">
-            #{orderSuccess.id.split("-")[0].toUpperCase()}
-          </strong>
+        <p className="text-xs text-[#6B655F]">Order ID à conserver pour le suivi :</p>
+        <p className="break-all font-mono text-xs text-[#1F1F1F]">
+          {orderSuccess.id}
         </p>
+        <CopyOrderIdButton orderId={orderSuccess.id} />
         <p className="text-sm leading-relaxed text-[#6B655F]">
           Notre équipe vous contactera pour confirmer la livraison à{" "}
           <strong>{city}</strong>. Paiement en espèces à réception (
