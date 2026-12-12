@@ -7,6 +7,8 @@ import { Trash2, ArrowRight, ShieldCheck, Truck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import DeliveryLocationCapture from "@/components/DeliveryLocationCapture";
+import type { Coordinates } from "@/lib/order-tracking-geo";
 
 export default function CartPage() {
   const { cart, removeFromCart, updateQuantity, clearCart, cartTotal } = useCart();
@@ -15,6 +17,8 @@ export default function CartPage() {
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [city, setCity] = useState("");
+  const [deliveryCoordinates, setDeliveryCoordinates] =
+    useState<Coordinates | null>(null);
   const [couponCode, setCouponCode] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState("");
   const [couponMessage, setCouponMessage] = useState("");
@@ -60,12 +64,15 @@ export default function CartPage() {
           phone,
           address,
           city,
+          destinationLat: deliveryCoordinates?.lat,
+          destinationLng: deliveryCoordinates?.lng,
           couponCode: couponDiscount > 0 ? appliedCoupon : null,
         }),
       });
       const result = await response.json() as {
         order?: { id?: string };
         error?: string;
+        destinationCoordinatesSaved?: boolean;
       };
 
       if (response.status === 401) {
@@ -78,6 +85,14 @@ export default function CartPage() {
         return;
       }
 
+      if (
+        deliveryCoordinates &&
+        result.destinationCoordinatesSaved !== true
+      ) {
+        alert(
+          "Votre commande est enregistrée, mais la position GPS n’a pas pu être sauvegardée. Le suivi précis ne sera pas disponible.",
+        );
+      }
       clearCart();
       router.push(`/order-success/${result.order.id}`);
     } catch (error) {
@@ -264,7 +279,10 @@ export default function CartPage() {
                 type="text"
                 placeholder="Ville (ex: Salé, Rabat)"
                 value={city}
-                onChange={(event) => setCity(event.target.value)}
+                onChange={(event) => {
+                  setCity(event.target.value);
+                  setDeliveryCoordinates(null);
+                }}
                 autoComplete="address-level2"
                 maxLength={100}
                 className="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-black transition-colors"
@@ -273,12 +291,23 @@ export default function CartPage() {
               <textarea
                 placeholder="Adresse complète"
                 value={address}
-                onChange={(event) => setAddress(event.target.value)}
+                onChange={(event) => {
+                  setAddress(event.target.value);
+                  setDeliveryCoordinates(null);
+                }}
                 autoComplete="street-address"
                 maxLength={1000}
                 className="w-full px-4 py-3 border border-gray-200 rounded-lg text-sm focus:outline-none focus:border-black transition-colors"
                 rows={2}
                 required
+              />
+              <DeliveryLocationCapture
+                key={`${city}\n${address}`}
+                city={city}
+                address={address}
+                coordinates={deliveryCoordinates}
+                disabled={isCheckingOut}
+                onCoordinatesChange={setDeliveryCoordinates}
               />
             </div>
 

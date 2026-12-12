@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { errorResponse } from "@/lib/admin-server";
+import { parseCoordinates } from "@/lib/order-tracking-geo";
 
 type CheckoutProduct = {
   id: number;
@@ -116,6 +117,20 @@ export async function POST(request: Request) {
     return errorResponse("تحقق من المنتجات ومعلومات التوصيل.", 400);
   }
 
+  const hasDestinationLat =
+    body.destinationLat !== undefined && body.destinationLat !== null;
+  const hasDestinationLng =
+    body.destinationLng !== undefined && body.destinationLng !== null;
+  if (hasDestinationLat !== hasDestinationLng) {
+    return errorResponse("إحداثيات عنوان التوصيل غير صالحة.", 400);
+  }
+  const destinationCoordinates = hasDestinationLat
+    ? parseCoordinates(body.destinationLat, body.destinationLng)
+    : null;
+  if (hasDestinationLat && !destinationCoordinates) {
+    return errorResponse("إحداثيات عنوان التوصيل غير صالحة.", 400);
+  }
+
   const rawCouponCode = body.couponCode;
   if (
     rawCouponCode !== undefined &&
@@ -201,6 +216,8 @@ export async function POST(request: Request) {
     : 0;
   const totalCents = subtotalCents - discountCents;
   let orderId: string | null = null;
+  let destinationCoordinatesSaved = false;
+  let orderCreatedWithRpc = false;
   const { data: rpcOrderId, error: rpcError } = await orderClient.rpc(
     "create_order_with_items",
     {
@@ -218,6 +235,7 @@ export async function POST(request: Request) {
 
   if (!rpcError && typeof rpcOrderId === "string") {
     orderId = rpcOrderId;
+    orderCreatedWithRpc = true;
   } else {
     if (rpcError) {
       console.error("Order API RPC failed, using direct insert:", rpcError.message);
@@ -233,6 +251,8 @@ export async function POST(request: Request) {
         phone,
         address,
         city,
+        dest_lat: destinationCoordinates?.lat ?? null,
+        dest_lng: destinationCoordinates?.lng ?? null,
         coupon_code: couponCode || null,
         discount_amount: discountCents / 100,
       })
@@ -264,10 +284,32 @@ export async function POST(request: Request) {
     }
 
     orderId = insertedOrderId;
+    destinationCoordinatesSaved = destinationCoordinates !== null;
   }
 
   if (!orderId) {
     return errorResponse("حدث خطأ أثناء إتمام الطلب. يرجى المحاولة مرة أخرى.", 500);
+  }
+
+  if (orderCreatedWithRpc && destinationCoordinates) {
+    const { data: updatedOrder, error: locationError } = await orderClient
+      .from("orders")
+      .update({
+        dest_lat: destinationCoordinates.lat,
+        dest_lng: destinationCoordinates.lng,
+      })
+      .eq("id", orderId)
+      .select("id")
+      .maybeSingle();
+
+    if (locationError || !updatedOrder) {
+      console.error(
+        "Order API could not save the delivery coordinates:",
+        locationError?.message ?? "The created order was not found.",
+      );
+    } else {
+      destinationCoordinatesSaved = true;
+    }
   }
 
   return Response.json(
@@ -276,6 +318,7 @@ export async function POST(request: Request) {
       subtotal: subtotalCents / 100,
       discount: discountCents / 100,
       total: totalCents / 100,
+      destinationCoordinatesSaved,
     },
     { status: 201, headers: { "Cache-Control": "no-store" } },
   );

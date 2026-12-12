@@ -2,8 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { errorResponse } from "@/lib/admin-server";
 import {
   COURIER_LOCATION_MAX_AGE_MS,
-  COURIER_VISIBILITY_RADIUS_KM,
-  findCityCoordinates,
+  VISIBILITY_RADIUS_KM,
   getDistanceKm,
   parseCoordinates,
 } from "@/lib/order-tracking-geo";
@@ -18,6 +17,8 @@ type TrackedOrderRecord = {
   created_at: string | null;
   courier_lat: number | null;
   courier_lng: number | null;
+  dest_lat: number | null;
+  dest_lng: number | null;
   courier_location_updated_at: string | null;
 };
 
@@ -38,7 +39,14 @@ function toResponseOrder(order: TrackedOrderRecord, now: number) {
     order.courier_lat,
     order.courier_lng,
   );
-  const destinationCoordinates = findCityCoordinates(order.city ?? "");
+  const destinationCoordinates = parseCoordinates(
+    order.dest_lat,
+    order.dest_lng,
+  );
+  const distanceKm =
+    courierCoordinates && destinationCoordinates
+      ? getDistanceKm(courierCoordinates, destinationCoordinates)
+      : null;
   const locationUpdatedAt = order.courier_location_updated_at
     ? Date.parse(order.courier_location_updated_at)
     : Number.NaN;
@@ -48,19 +56,20 @@ function toResponseOrder(order: TrackedOrderRecord, now: number) {
     lat: number;
     lng: number;
     updatedAt: string;
+    distanceKm: number;
   } | null = null;
   if (
     order.status === "shipped" &&
     courierCoordinates &&
     destinationCoordinates &&
+    distanceKm !== null &&
     updatedAt &&
     Number.isFinite(locationUpdatedAt) &&
     locationAge >= 0 &&
     locationAge <= COURIER_LOCATION_MAX_AGE_MS &&
-    getDistanceKm(courierCoordinates, destinationCoordinates) <=
-      COURIER_VISIBILITY_RADIUS_KM
+    distanceKm <= VISIBILITY_RADIUS_KM
   ) {
-    courierLocation = { ...courierCoordinates, updatedAt };
+    courierLocation = { ...courierCoordinates, updatedAt, distanceKm };
   }
 
   return {
@@ -71,6 +80,8 @@ function toResponseOrder(order: TrackedOrderRecord, now: number) {
     total_amount: order.total_amount,
     created_at: order.created_at,
     courierLocation,
+    destinationCoordinates: courierLocation ? destinationCoordinates : null,
+    hasPreciseDestination: destinationCoordinates !== null,
   };
 }
 
@@ -169,7 +180,7 @@ export async function POST(request: Request) {
     const result = await orderClient
       .from("orders")
       .select(
-        "id, status, customer_name, phone, city, total_amount, created_at, courier_lat, courier_lng, courier_location_updated_at",
+        "id, status, customer_name, phone, city, total_amount, created_at, courier_lat, courier_lng, dest_lat, dest_lng, courier_location_updated_at",
       )
       .eq("id", orderId)
       .returns<TrackedOrderRecord[]>();
@@ -179,7 +190,7 @@ export async function POST(request: Request) {
     const result = await orderClient
       .from("orders")
       .select(
-        "id, status, customer_name, phone, city, total_amount, created_at, courier_lat, courier_lng, courier_location_updated_at",
+        "id, status, customer_name, phone, city, total_amount, created_at, courier_lat, courier_lng, dest_lat, dest_lng, courier_location_updated_at",
       )
       .eq("user_id", userId)
       .order("created_at", { ascending: false })

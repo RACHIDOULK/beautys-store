@@ -4,6 +4,8 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import CopyOrderIdButton from "@/components/CopyOrderIdButton";
+import DeliveryLocationCapture from "@/components/DeliveryLocationCapture";
+import type { Coordinates } from "@/lib/order-tracking-geo";
 
 type QuickOrderFormProps = {
   product: {
@@ -16,6 +18,7 @@ type QuickOrderFormProps = {
 type OrderSuccess = {
   id: string;
   total: number;
+  locationSaveFailed: boolean;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -35,6 +38,8 @@ export default function QuickOrderForm({ product }: QuickOrderFormProps) {
   const [phone, setPhone] = useState("");
   const [city, setCity] = useState("");
   const [address, setAddress] = useState("");
+  const [deliveryCoordinates, setDeliveryCoordinates] =
+    useState<Coordinates | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loginRequired, setLoginRequired] = useState(false);
@@ -76,6 +81,8 @@ export default function QuickOrderForm({ product }: QuickOrderFormProps) {
           phone,
           city,
           address,
+          destinationLat: deliveryCoordinates?.lat,
+          destinationLng: deliveryCoordinates?.lng,
         }),
       });
 
@@ -105,7 +112,13 @@ export default function QuickOrderForm({ product }: QuickOrderFormProps) {
         throw new Error("Réponse invalide du serveur. Veuillez réessayer.");
       }
 
-      setOrderSuccess({ id: payload.order.id, total: payload.total });
+      setOrderSuccess({
+        id: payload.order.id,
+        total: payload.total,
+        locationSaveFailed:
+          deliveryCoordinates !== null &&
+          payload.destinationCoordinatesSaved !== true,
+      });
     } catch (error) {
       console.error("Could not submit quick order:", error);
       setErrorMessage(
@@ -137,6 +150,12 @@ export default function QuickOrderForm({ product }: QuickOrderFormProps) {
           <strong>{city}</strong>. Paiement en espèces à réception (
           {orderSuccess.total.toFixed(2)} DH).
         </p>
+        {orderSuccess.locationSaveFailed && (
+          <p role="alert" className="text-xs text-red-700">
+            Votre commande est enregistrée, mais la position GPS n’a pas pu
+            être sauvegardée. Le suivi précis ne sera pas disponible.
+          </p>
+        )}
         <button
           type="button"
           onClick={() => {
@@ -145,6 +164,7 @@ export default function QuickOrderForm({ product }: QuickOrderFormProps) {
             setPhone("");
             setCity("");
             setAddress("");
+            setDeliveryCoordinates(null);
             setQuantity(1);
           }}
           className="pt-2 text-xs text-[#1F1F1F] underline"
@@ -268,7 +288,10 @@ export default function QuickOrderForm({ product }: QuickOrderFormProps) {
             autoComplete="address-level2"
             placeholder="Ex: Rabat, Salé, Casablanca..."
             value={city}
-            onChange={(event) => setCity(event.target.value)}
+            onChange={(event) => {
+              setCity(event.target.value);
+              setDeliveryCoordinates(null);
+            }}
             className="w-full rounded-lg border border-[#EAE6E1] bg-white px-3.5 py-2.5 text-sm text-[#1F1F1F] focus:border-[#C58F99] focus:outline-none"
           />
         </div>
@@ -287,11 +310,22 @@ export default function QuickOrderForm({ product }: QuickOrderFormProps) {
             autoComplete="street-address"
             placeholder="Quartier, rue, N°..."
             value={address}
-            onChange={(event) => setAddress(event.target.value)}
+            onChange={(event) => {
+              setAddress(event.target.value);
+              setDeliveryCoordinates(null);
+            }}
             className="w-full rounded-lg border border-[#EAE6E1] bg-white px-3.5 py-2.5 text-sm text-[#1F1F1F] focus:border-[#C58F99] focus:outline-none"
           />
         </div>
       </div>
+      <DeliveryLocationCapture
+        key={`${city}\n${address}`}
+        city={city}
+        address={address}
+        coordinates={deliveryCoordinates}
+        disabled={loading}
+        onCoordinatesChange={setDeliveryCoordinates}
+      />
 
       <div className="border-t border-[#EAE6E1] pt-3">
         <div className="mb-3 flex items-center justify-between text-sm">

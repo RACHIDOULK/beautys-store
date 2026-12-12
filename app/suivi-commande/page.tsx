@@ -12,7 +12,12 @@ type TrackedOrder = {
   city: string | null;
   total_amount: number | null;
   created_at: string | null;
-  courierLocation: (Coordinates & { updatedAt: string }) | null;
+  courierLocation: (Coordinates & {
+    updatedAt: string;
+    distanceKm: number;
+  }) | null;
+  destinationCoordinates: Coordinates | null;
+  hasPreciseDestination: boolean;
 };
 
 type TrackingResponse = {
@@ -291,6 +296,8 @@ export default function SuiviCommandePage() {
                     status={order.status}
                     orderId={order.id}
                     courierLocation={order.courierLocation}
+                    destinationCoordinates={order.destinationCoordinates}
+                    hasPreciseDestination={order.hasPreciseDestination}
                   />
                 </div>
               );

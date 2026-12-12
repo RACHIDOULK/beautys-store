@@ -30,7 +30,7 @@ const DEFAULT_CITY: CityCoordinates = {
   label: "Maroc",
 };
 
-export const COURIER_VISIBILITY_RADIUS_KM = 10;
+export const VISIBILITY_RADIUS_KM = 2;
 export const COURIER_LOCATION_MAX_AGE_MS = 90_000;
 
 export function findCityCoordinates(city: string): CityCoordinates | null {

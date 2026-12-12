@@ -5,6 +5,7 @@ import "leaflet/dist/leaflet.css";
 import type { Map as LeafletMap, Marker, Polyline } from "leaflet";
 import {
   resolveCityCoordinates,
+  VISIBILITY_RADIUS_KM,
   type Coordinates,
 } from "@/lib/order-tracking-geo";
 
@@ -12,7 +13,9 @@ interface OrderTrackingMapProps {
   city: string;
   status: string;
   orderId: string;
-  courierLocation: (Coordinates & { updatedAt: string }) | null;
+  courierLocation: (Coordinates & { updatedAt: string; distanceKm: number }) | null;
+  destinationCoordinates: Coordinates | null;
+  hasPreciseDestination: boolean;
 }
 
 const STEPS = [
@@ -22,11 +25,22 @@ const STEPS = [
   { key: "delivered", label: "Livrée" },
 ];
 
+function createPopup(title: string, description: string) {
+  const content = document.createElement("div");
+  const heading = document.createElement("strong");
+  heading.textContent = title;
+  content.append(heading, document.createElement("br"));
+  content.append(document.createTextNode(description));
+  return content;
+}
+
 export default function OrderTrackingMap({
   city,
   status,
   orderId,
   courierLocation,
+  destinationCoordinates,
+  hasPreciseDestination,
 }: OrderTrackingMapProps) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<LeafletMap | null>(null);
@@ -35,15 +49,29 @@ export default function OrderTrackingMap({
   const courierLocationRef = useRef(courierLocation);
   const [mapError, setMapError] = useState("");
 
-  const destination = resolveCityCoordinates(city || "");
+  const resolvedCity = resolveCityCoordinates(city || "");
+  const destination = {
+    ...(destinationCoordinates ?? resolvedCity),
+    label: resolvedCity.label,
+  };
   const showCourierLocation =
-    status.toLowerCase() === "shipped" && courierLocation !== null;
+    status.toLowerCase() === "shipped" &&
+    courierLocation !== null &&
+    destinationCoordinates !== null;
 
   const normalizedStatus = status.toLowerCase();
   const foundStepIndex = STEPS.findIndex(
     (step) => step.key === normalizedStatus,
   );
   const currentStepIndex = foundStepIndex >= 0 ? foundStepIndex : 0;
+  const waitingMessage =
+    normalizedStatus !== "shipped"
+      ? hasPreciseDestination
+        ? "La position du livreur sera affichée lorsque votre commande sera expédiée."
+        : "Le suivi précis nécessite le partage de la position GPS lors de la commande et sera disponible après expédition."
+      : hasPreciseDestination
+        ? `La carte de suivi en direct s'activera automatiquement dès que le livreur sera à moins de ${VISIBILITY_RADIUS_KM} km de votre adresse.`
+        : "Le suivi précis nécessite le partage de la position GPS de votre adresse de livraison lors de la commande.";
 
   useEffect(() => {
     courierLocationRef.current = courierLocation;
@@ -87,19 +115,15 @@ export default function OrderTrackingMap({
         iconAnchor: [7, 7],
       });
 
-      function createPopup(title: string, description: string) {
-        const content = document.createElement("div");
-        const heading = document.createElement("strong");
-        heading.textContent = title;
-        content.append(heading, document.createElement("br"));
-        content.append(document.createTextNode(description));
-        return content;
-      }
-
       courierMarkerRef.current = leaflet
         .marker([currentLocation.lat, currentLocation.lng], { icon: courierIcon })
         .addTo(map)
-        .bindPopup(createPopup("Position du livreur", "Position actualisée"));
+        .bindPopup(
+          createPopup(
+            "Position du livreur",
+            `À environ ${currentLocation.distanceKm.toFixed(1)} km`,
+          ),
+        );
       leaflet
         .marker([destination.lat, destination.lng], {
           icon: destinationIcon,
@@ -120,7 +144,7 @@ export default function OrderTrackingMap({
         .addTo(map);
 
       const bounds = routeLineRef.current.getBounds();
-      map.fitBounds(bounds, { padding: [32, 32], maxZoom: 13 });
+      map.fitBounds(bounds, { padding: [32, 32], maxZoom: 15 });
       resizeTimeout = setTimeout(() => {
         if (active && mapInstanceRef.current === map) {
           map.invalidateSize();
@@ -179,13 +203,19 @@ export default function OrderTrackingMap({
       courierLocation.lat,
       courierLocation.lng,
     ]);
+    courierMarkerRef.current.bindPopup(
+      createPopup(
+        "Position du livreur",
+        `À environ ${courierLocation.distanceKm.toFixed(1)} km`,
+      ),
+    );
     routeLineRef.current.setLatLngs([
       [courierLocation.lat, courierLocation.lng],
       [destination.lat, destination.lng],
     ]);
     mapInstanceRef.current.fitBounds(routeLineRef.current.getBounds(), {
       padding: [32, 32],
-      maxZoom: 13,
+      maxZoom: 15,
       animate: false,
     });
   }, [
@@ -250,8 +280,7 @@ export default function OrderTrackingMap({
           role="status"
           className="border border-[#EAE6E1] bg-[#FAF8F6] p-4 text-sm text-[#6B655F]"
         >
-          La position du livreur sera affichée lorsqu’il sera à moins de 10 km
-          de votre ville de livraison.
+          {waitingMessage}
         </p>
       )}
       {mapError && (
