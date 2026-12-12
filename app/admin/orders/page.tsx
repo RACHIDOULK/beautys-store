@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Package, Clock, CheckCircle, Truck, ArrowRight } from "lucide-react";
+import CourierLocationControl from "@/components/CourierLocationControl";
 
 type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered";
 
@@ -252,6 +253,9 @@ export default function AdminOrdersPage() {
                         <option value="shipped">Expédiée</option>
                         <option value="delivered">Livrée</option>
                       </select>
+                      {order.status === "shipped" && (
+                        <CourierLocationControl orderId={order.id} />
+                      )}
                     </td>
                   </tr>
                 ))

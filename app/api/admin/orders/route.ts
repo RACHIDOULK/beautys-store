@@ -97,7 +97,16 @@ export async function PATCH(request: Request) {
   );
   const { data, error } = await adminClient
     .from("orders")
-    .update({ status })
+    .update({
+      status,
+      ...(status === "shipped"
+        ? {}
+        : {
+            courier_lat: null,
+            courier_lng: null,
+            courier_location_updated_at: null,
+          }),
+    })
     .eq("id", orderId.trim())
     .select("id")
     .maybeSingle();

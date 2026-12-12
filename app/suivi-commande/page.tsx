@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { supabase } from "@/lib/supabase";
 import OrderTrackingMap from "@/components/OrderTrackingMap";
+import type { Coordinates } from "@/lib/order-tracking-geo";
 
 type TrackedOrder = {
   id: string;
@@ -11,12 +12,52 @@ type TrackedOrder = {
   city: string | null;
   total_amount: number | null;
   created_at: string | null;
+  courierLocation: (Coordinates & { updatedAt: string }) | null;
 };
 
 type TrackingResponse = {
   orders?: TrackedOrder[];
   error?: string;
 };
+
+type TrackingInput = {
+  phone: string;
+  orderId: string;
+};
+
+async function fetchTrackedOrders(
+  input: TrackingInput,
+  signal?: AbortSignal,
+): Promise<TrackedOrder[]> {
+  const {
+    data: { session },
+    error: sessionError,
+  } = await supabase.auth.getSession();
+  if (sessionError) throw sessionError;
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (session?.access_token) {
+    headers.Authorization = `Bearer ${session.access_token}`;
+  }
+
+  const response = await fetch("/api/orders/track", {
+    method: "POST",
+    headers,
+    cache: "no-store",
+    signal,
+    body: JSON.stringify(input),
+  });
+  const result = (await response.json()) as TrackingResponse;
+  if (!response.ok) {
+    throw new Error(result.error ?? "Impossible de retrouver cette commande.");
+  }
+  if (!Array.isArray(result.orders)) {
+    throw new Error("Réponse invalide du service de suivi.");
+  }
+  return result.orders;
+}
 
 const STATUS_LABELS: Record<string, { label: string; color: string }> = {
   pending: {
@@ -47,59 +88,79 @@ export default function SuiviCommandePage() {
   const [orders, setOrders] = useState<TrackedOrder[] | null>(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const [trackingInput, setTrackingInput] = useState<TrackingInput | null>(null);
 
   async function handleTrack(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setOrders(null);
+    setTrackingInput(null);
     setMessage("");
     setLoading(true);
 
     try {
-      const cleanedPhone = phone.replace(/\s+/g, "").trim();
-      const cleanedOrderId = orderIdInput.trim().replace(/^#/, "").toLowerCase();
-      const {
-        data: { session },
-        error: sessionError,
-      } = await supabase.auth.getSession();
-      if (sessionError) {
-        throw sessionError;
-      }
-
-      const headers: Record<string, string> = {
-        "Content-Type": "application/json",
+      const input = {
+        phone: phone.replace(/\s+/g, "").trim(),
+        orderId: orderIdInput.trim().replace(/^#/, "").toLowerCase(),
       };
-      if (session?.access_token) {
-        headers.Authorization = `Bearer ${session.access_token}`;
-      }
-
-      const response = await fetch("/api/orders/track", {
-        method: "POST",
-        headers,
-        cache: "no-store",
-        body: JSON.stringify({
-          phone: cleanedPhone,
-          orderId: cleanedOrderId,
-        }),
-      });
-      const result = (await response.json()) as TrackingResponse;
-
-      if (!response.ok) {
-        setMessage(result.error ?? "Impossible de retrouver cette commande.");
-        return;
-      }
-      if (!Array.isArray(result.orders)) {
-        setMessage("Réponse invalide du service de suivi.");
-        return;
-      }
-
-      setOrders(result.orders);
+      setOrders(await fetchTrackedOrders(input));
+      setTrackingInput(input);
     } catch (error) {
       console.error("Could not track the order:", error);
-      setMessage("Le suivi est momentanément indisponible. Veuillez réessayer.");
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Le suivi est momentanément indisponible. Veuillez réessayer.",
+      );
     } finally {
       setLoading(false);
     }
   }
+
+  const hasShippedOrder = orders?.some((order) => order.status === "shipped") ?? false;
+
+  useEffect(() => {
+    if (!trackingInput || !hasShippedOrder) return;
+
+    let active = true;
+    let inFlight = false;
+    const controller = new AbortController();
+    const refreshTracking = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        const refreshedOrders = await fetchTrackedOrders(
+          trackingInput,
+          controller.signal,
+        );
+        if (active) {
+          setOrders(refreshedOrders);
+          setMessage("");
+        }
+      } catch (error) {
+        if (active && !(error instanceof DOMException && error.name === "AbortError")) {
+          console.error("Could not refresh live order tracking:", error);
+          setOrders((currentOrders) =>
+            currentOrders?.map((order) => ({
+              ...order,
+              courierLocation: null,
+            })) ?? null,
+          );
+          setMessage("Le suivi en direct est momentanément indisponible.");
+        }
+      } finally {
+        inFlight = false;
+      }
+    };
+
+    const interval = setInterval(() => {
+      void refreshTracking();
+    }, 15_000);
+    return () => {
+      active = false;
+      controller.abort();
+      clearInterval(interval);
+    };
+  }, [hasShippedOrder, trackingInput]);
 
   return (
     <div className="w-full space-y-8 px-4 py-10 sm:px-8 lg:px-12">
@@ -229,6 +290,7 @@ export default function SuiviCommandePage() {
                     city={order.city || ""}
                     status={order.status}
                     orderId={order.id}
+                    courierLocation={order.courierLocation}
                   />
                 </div>
               );

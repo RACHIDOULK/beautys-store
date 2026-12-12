@@ -1,5 +1,12 @@
 import { createClient } from "@supabase/supabase-js";
 import { errorResponse } from "@/lib/admin-server";
+import {
+  COURIER_LOCATION_MAX_AGE_MS,
+  COURIER_VISIBILITY_RADIUS_KM,
+  findCityCoordinates,
+  getDistanceKm,
+  parseCoordinates,
+} from "@/lib/order-tracking-geo";
 
 type TrackedOrderRecord = {
   id: string;
@@ -9,6 +16,9 @@ type TrackedOrderRecord = {
   city: string | null;
   total_amount: number | null;
   created_at: string | null;
+  courier_lat: number | null;
+  courier_lng: number | null;
+  courier_location_updated_at: string | null;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -23,7 +33,36 @@ function normalizePhone(value: string): string {
   return nationalNumber.replace(/^0/, "");
 }
 
-function toResponseOrder(order: TrackedOrderRecord) {
+function toResponseOrder(order: TrackedOrderRecord, now: number) {
+  const courierCoordinates = parseCoordinates(
+    order.courier_lat,
+    order.courier_lng,
+  );
+  const destinationCoordinates = findCityCoordinates(order.city ?? "");
+  const locationUpdatedAt = order.courier_location_updated_at
+    ? Date.parse(order.courier_location_updated_at)
+    : Number.NaN;
+  const updatedAt = order.courier_location_updated_at;
+  const locationAge = now - locationUpdatedAt;
+  let courierLocation: {
+    lat: number;
+    lng: number;
+    updatedAt: string;
+  } | null = null;
+  if (
+    order.status === "shipped" &&
+    courierCoordinates &&
+    destinationCoordinates &&
+    updatedAt &&
+    Number.isFinite(locationUpdatedAt) &&
+    locationAge >= 0 &&
+    locationAge <= COURIER_LOCATION_MAX_AGE_MS &&
+    getDistanceKm(courierCoordinates, destinationCoordinates) <=
+      COURIER_VISIBILITY_RADIUS_KM
+  ) {
+    courierLocation = { ...courierCoordinates, updatedAt };
+  }
+
   return {
     id: order.id,
     status: order.status,
@@ -31,6 +70,7 @@ function toResponseOrder(order: TrackedOrderRecord) {
     city: order.city,
     total_amount: order.total_amount,
     created_at: order.created_at,
+    courierLocation,
   };
 }
 
@@ -128,7 +168,9 @@ export async function POST(request: Request) {
     ].join("-");
     const result = await orderClient
       .from("orders")
-      .select("id, status, customer_name, phone, city, total_amount, created_at")
+      .select(
+        "id, status, customer_name, phone, city, total_amount, created_at, courier_lat, courier_lng, courier_location_updated_at",
+      )
       .eq("id", orderId)
       .returns<TrackedOrderRecord[]>();
     orders = result.data;
@@ -136,7 +178,9 @@ export async function POST(request: Request) {
   } else if (userId) {
     const result = await orderClient
       .from("orders")
-      .select("id, status, customer_name, phone, city, total_amount, created_at")
+      .select(
+        "id, status, customer_name, phone, city, total_amount, created_at, courier_lat, courier_lng, courier_location_updated_at",
+      )
       .eq("user_id", userId)
       .order("created_at", { ascending: false })
       .limit(500)
@@ -176,7 +220,7 @@ export async function POST(request: Request) {
   }
 
   return Response.json(
-    { orders: [toResponseOrder(order)] },
+    { orders: [toResponseOrder(order, Date.now())] },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
