@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { supabase } from "@/lib/supabase";
 import OrderTrackingMap from "@/components/OrderTrackingMap";
 
 type TrackedOrder = {
@@ -42,7 +43,7 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
 
 export default function SuiviCommandePage() {
   const [phone, setPhone] = useState("");
-  const [orderId, setOrderId] = useState("");
+  const [orderIdInput, setOrderIdInput] = useState("");
   const [orders, setOrders] = useState<TrackedOrder[] | null>(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -54,15 +55,30 @@ export default function SuiviCommandePage() {
     setLoading(true);
 
     try {
+      const cleanedPhone = phone.replace(/\s+/g, "").trim();
+      const cleanedOrderId = orderIdInput.trim().replace(/^#/, "").toLowerCase();
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+      if (sessionError) {
+        throw sessionError;
+      }
+
+      const headers: Record<string, string> = {
+        "Content-Type": "application/json",
+      };
+      if (session?.access_token) {
+        headers.Authorization = `Bearer ${session.access_token}`;
+      }
+
       const response = await fetch("/api/orders/track", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers,
         cache: "no-store",
         body: JSON.stringify({
-          phone: phone.trim(),
-          orderId: orderId.trim(),
+          phone: cleanedPhone,
+          orderId: cleanedOrderId,
         }),
       });
       const result = (await response.json()) as TrackingResponse;
@@ -93,7 +109,8 @@ export default function SuiviCommandePage() {
         </h1>
         <p className="mt-2 text-sm text-[#6B655F]">
           Saisissez le téléphone utilisé lors de l’achat et l’Order ID complet
-          pour vérifier votre commande.
+          ou ses 8 premiers caractères. La version courte nécessite une
+          connexion.
         </p>
       </div>
 
@@ -124,7 +141,7 @@ export default function SuiviCommandePage() {
           <div>
             <label
               htmlFor="tracking-order-id"
-              className="mb-1.5 block text-xs font-semibold text-[#1F1F1F]"
+              className="mb-1.5 block text-xs font-bold text-[#1F1F1F]"
             >
               Order ID
             </label>
@@ -132,13 +149,12 @@ export default function SuiviCommandePage() {
               id="tracking-order-id"
               type="text"
               required
-              minLength={32}
               maxLength={40}
               autoComplete="off"
-              value={orderId}
-              onChange={(event) => setOrderId(event.target.value)}
-              placeholder="UUID complet de la commande"
-              className="h-11 w-full rounded-xl border border-[#DCD6CE] bg-white px-4 font-mono text-sm text-[#1F1F1F] focus:border-[#1F1F1F] focus:outline-none"
+              value={orderIdInput}
+              onChange={(event) => setOrderIdInput(event.target.value)}
+              placeholder="Ex: #9169B852 ou ID complet"
+              className="h-11 w-full border border-[#DCD6CE] bg-white px-4 font-mono text-sm text-[#1F1F1F] focus:border-[#1F1F1F] focus:outline-none"
             />
           </div>
         </div>
