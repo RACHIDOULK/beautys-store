@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { supabase } from "@/lib/supabase";
 import OrderTrackingMap from "@/components/OrderTrackingMap";
 
 type TrackedOrder = {
@@ -13,7 +14,7 @@ type TrackedOrder = {
 };
 
 type TrackingResponse = {
-  order?: TrackedOrder;
+  orders?: TrackedOrder[];
   error?: string;
 };
 
@@ -41,24 +42,34 @@ const STATUS_LABELS: Record<string, { label: string; color: string }> = {
 };
 
 export default function SuiviCommandePage() {
-  const [orderId, setOrderId] = useState("");
-  const [phone, setPhone] = useState("");
-  const [order, setOrder] = useState<TrackedOrder | null>(null);
+  const [query, setQuery] = useState("");
+  const [orders, setOrders] = useState<TrackedOrder[] | null>(null);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
   async function handleTrack(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setOrder(null);
+    setOrders(null);
     setMessage("");
     setLoading(true);
 
     try {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) {
+        setMessage("Connectez-vous au compte utilisé pour passer la commande.");
+        return;
+      }
+
       const response = await fetch("/api/orders/track", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/json",
+        },
         cache: "no-store",
-        body: JSON.stringify({ orderId, phone }),
+        body: JSON.stringify({ query }),
       });
       const result = (await response.json()) as TrackingResponse;
 
@@ -66,16 +77,12 @@ export default function SuiviCommandePage() {
         setMessage(result.error ?? "Impossible de retrouver cette commande.");
         return;
       }
-      if (
-        !result.order ||
-        typeof result.order.id !== "string" ||
-        typeof result.order.status !== "string"
-      ) {
+      if (!Array.isArray(result.orders)) {
         setMessage("Réponse invalide du service de suivi.");
         return;
       }
 
-      setOrder(result.order);
+      setOrders(result.orders);
     } catch (error) {
       console.error("Could not track the order:", error);
       setMessage("Le suivi est momentanément indisponible. Veuillez réessayer.");
@@ -84,13 +91,6 @@ export default function SuiviCommandePage() {
     }
   }
 
-  const status = order
-    ? STATUS_LABELS[order.status] ?? {
-        label: order.status,
-        color: "border-gray-200 bg-gray-50 text-gray-800",
-      }
-    : null;
-
   return (
     <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
       <div className="mb-8 text-center">
@@ -98,8 +98,8 @@ export default function SuiviCommandePage() {
           Suivre ma commande
         </h1>
         <p className="mt-2 text-sm text-[#6B655F]">
-          Saisissez votre numéro de commande et le téléphone utilisé lors de
-          l’achat pour consulter son statut.
+          Recherchez votre commande avec le téléphone ou le numéro de commande
+          utilisé sur votre compte.
         </p>
       </div>
 
@@ -109,38 +109,21 @@ export default function SuiviCommandePage() {
       >
         <div>
           <label
-            htmlFor="order-reference"
+            htmlFor="tracking-query"
             className="mb-1.5 block text-xs font-semibold text-[#1F1F1F]"
           >
-            Numéro de commande
+            Téléphone ou numéro de commande
           </label>
           <input
-            id="order-reference"
+            id="tracking-query"
             type="text"
             required
-            value={orderId}
-            onChange={(event) => setOrderId(event.target.value)}
-            placeholder="Collez le numéro indiqué après votre commande"
+            minLength={8}
+            maxLength={40}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Téléphone ou les 8 premiers caractères de l'ID"
             autoComplete="off"
-            className="h-11 w-full rounded-xl border border-[#DCD6CE] bg-white px-4 text-sm text-[#1F1F1F] focus:border-[#1F1F1F] focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="tracking-phone"
-            className="mb-1.5 block text-xs font-semibold text-[#1F1F1F]"
-          >
-            Numéro de téléphone
-          </label>
-          <input
-            id="tracking-phone"
-            type="tel"
-            required
-            value={phone}
-            onChange={(event) => setPhone(event.target.value)}
-            placeholder="Le même numéro que lors de l’achat"
-            autoComplete="tel"
             className="h-11 w-full rounded-xl border border-[#DCD6CE] bg-white px-4 text-sm text-[#1F1F1F] focus:border-[#1F1F1F] focus:outline-none"
           />
         </div>
@@ -150,7 +133,7 @@ export default function SuiviCommandePage() {
           disabled={loading}
           className="h-11 w-full cursor-pointer rounded-full bg-[#1F1F1F] text-sm font-semibold text-white transition-colors hover:bg-[#333333] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {loading ? "Recherche en cours..." : "Suivre ma commande"}
+          {loading ? "Recherche en cours..." : "Suivre ma commande sur la carte"}
         </button>
       </form>
 
@@ -163,36 +146,56 @@ export default function SuiviCommandePage() {
         </p>
       )}
 
-      {order && status && (
-        <div className="mt-8 rounded-2xl border border-[#EAE6E1] bg-white p-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <p className="text-xs text-[#8C857E]">
-                Commande #{order.id.split("-")[0].toUpperCase()}
-                {order.created_at
-                  ? ` • ${new Date(order.created_at).toLocaleDateString("fr-MA")}`
-                  : ""}
-              </p>
-              {order.customer_name && (
-                <p className="mt-1 text-sm font-semibold text-[#1F1F1F]">
-                  {order.customer_name}
-                  {typeof order.total_amount === "number"
-                    ? ` — ${order.total_amount} DH`
-                    : ""}
-                </p>
-              )}
-            </div>
-            <span
-              className={`inline-flex self-start rounded-full border px-3 py-1.5 text-xs font-semibold sm:self-center ${status.color}`}
-            >
-              {status.label}
-            </span>
-          </div>
-          <OrderTrackingMap
-            city={order.city || ""}
-            status={order.status}
-            orderId={order.id}
-          />
+      {orders !== null && (
+        <div className="mt-8 space-y-6">
+          {orders.length === 0 ? (
+            <p className="rounded-xl border border-[#EAE6E1] bg-white p-6 text-center text-sm text-[#6B655F]">
+              Aucune commande trouvée dans votre compte avec cette recherche.
+            </p>
+          ) : (
+            orders.map((order) => {
+              const status = STATUS_LABELS[order.status] ?? {
+                label: order.status,
+                color: "border-gray-200 bg-gray-50 text-gray-800",
+              };
+              return (
+                <div
+                  key={order.id}
+                  className="rounded-2xl border border-[#EAE6E1] bg-white p-5"
+                >
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-xs text-[#8C857E]">
+                        Commande #{order.id.slice(0, 8).toUpperCase()}
+                        {order.created_at
+                          ? ` • ${new Date(order.created_at).toLocaleDateString("fr-MA")}`
+                          : ""}
+                        {order.city ? ` • ${order.city}` : ""}
+                      </p>
+                      {order.customer_name && (
+                        <p className="mt-1 text-sm font-semibold text-[#1F1F1F]">
+                          {order.customer_name}
+                          {typeof order.total_amount === "number"
+                            ? ` — ${order.total_amount} DH`
+                            : ""}
+                        </p>
+                      )}
+                    </div>
+                    <span
+                      className={`inline-flex self-start rounded-full border px-3 py-1.5 text-xs font-semibold sm:self-center ${status.color}`}
+                    >
+                      {status.label}
+                    </span>
+                  </div>
+                  <OrderTrackingMap
+                    city={order.city || ""}
+                    status={order.status}
+                    orderId={order.id}
+                  />
+                </div>
+              );
+            })
+          )}
         </div>
       )}
     </div>

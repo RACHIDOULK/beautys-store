@@ -1,22 +1,39 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
+import "leaflet/dist/leaflet.css";
+import type { Map as LeafletMap } from "leaflet";
+
 interface OrderTrackingMapProps {
   city: string;
   status: string;
   orderId: string;
 }
 
-const CITY_COORDS: Record<string, { x: number; y: number; label: string }> = {
-  rabat: { x: 168, y: 128, label: "Rabat" },
-  sale: { x: 170, y: 125, label: "Salé" },
-  casablanca: { x: 145, y: 148, label: "Casablanca" },
-  kenitra: { x: 184, y: 108, label: "Kénitra" },
-  tanger: { x: 205, y: 52, label: "Tanger" },
-  fes: { x: 245, y: 122, label: "Fès" },
-  meknes: { x: 222, y: 128, label: "Meknès" },
-  marrakech: { x: 148, y: 218, label: "Marrakech" },
-  agadir: { x: 96, y: 268, label: "Agadir" },
-  oujda: { x: 348, y: 118, label: "Oujda" },
+const MOROCCO_CITIES: Record<
+  string,
+  { lat: number; lng: number; label: string }
+> = {
+  rabat: { lat: 34.020882, lng: -6.84165, label: "Rabat" },
+  sale: { lat: 34.053106, lng: -6.798459, label: "Salé" },
+  casablanca: { lat: 33.57311, lng: -7.589843, label: "Casablanca" },
+  kenitra: { lat: 34.26101, lng: -6.5802, label: "Kénitra" },
+  tanger: { lat: 35.759465, lng: -5.833954, label: "Tanger" },
+  tetouan: { lat: 35.5889, lng: -5.3626, label: "Tétouan" },
+  fes: { lat: 34.018125, lng: -5.007845, label: "Fès" },
+  meknes: { lat: 33.89352, lng: -5.54727, label: "Meknès" },
+  marrakech: { lat: 31.629472, lng: -7.981084, label: "Marrakech" },
+  agadir: { lat: 30.427755, lng: -9.598107, label: "Agadir" },
+  oujda: { lat: 34.681361, lng: -1.908587, label: "Oujda" },
+  eljadida: { lat: 33.2316, lng: -8.5007, label: "El Jadida" },
+  safi: { lat: 32.2994, lng: -9.2372, label: "Safi" },
+  nador: { lat: 35.1681, lng: -2.9335, label: "Nador" },
+};
+
+const ORIGIN = {
+  lat: 34.053106,
+  lng: -6.798459,
+  label: "Hub Beautys • Salé / Rabat",
 };
 
 const STEPS = [
@@ -26,12 +43,12 @@ const STEPS = [
   { key: "delivered", label: "Livrée" },
 ];
 
-function normalizeCity(cityName: string): string {
-  return cityName
+function normalizeText(value: string): string {
+  return value
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
-    .trim();
+    .replace(/[^a-z0-9]/g, "");
 }
 
 export default function OrderTrackingMap({
@@ -39,44 +56,119 @@ export default function OrderTrackingMap({
   status,
   orderId,
 }: OrderTrackingMapProps) {
-  const origin = { x: 169, y: 126, label: "Hub Beautys • Salé / Rabat" };
-  const normalized = normalizeCity(city || "");
-  const matchedKey = Object.keys(CITY_COORDS).find((key) =>
-    normalized.includes(key),
+  const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const [mapError, setMapError] = useState("");
+
+  const normalizedCity = normalizeText(city || "");
+  const matchedCity = Object.keys(MOROCCO_CITIES).find((key) =>
+    normalizedCity.includes(key),
   );
-  const destination = matchedKey
-    ? CITY_COORDS[matchedKey]
-    : { x: 155, y: 155, label: city || "Votre ville" };
+  const destination = matchedCity
+    ? MOROCCO_CITIES[matchedCity]
+    : { lat: 33.57311, lng: -7.589843, label: city || "Maroc" };
 
   const normalizedStatus = status.toLowerCase();
-  const stepIndex = STEPS.findIndex((step) => step.key === normalizedStatus);
-  const currentStepIndex = stepIndex >= 0 ? stepIndex : 0;
-  const progressRatio =
-    normalizedStatus === "delivered"
-      ? 1
-      : normalizedStatus === "shipped"
-        ? 0.72
-        : normalizedStatus === "confirmed"
-          ? 0.35
-          : 0.1;
+  const foundStepIndex = STEPS.findIndex(
+    (step) => step.key === normalizedStatus,
+  );
+  const currentStepIndex = foundStepIndex >= 0 ? foundStepIndex : 0;
 
-  const truckX = origin.x + (destination.x - origin.x) * progressRatio;
-  const truckY =
-    origin.y +
-    (destination.y - origin.y) * progressRatio -
-    Math.sin(progressRatio * Math.PI) * 22;
+  useEffect(() => {
+    let active = true;
+    let map: LeafletMap | null = null;
+
+    async function initializeMap() {
+      const container = mapContainerRef.current;
+      if (!container) return;
+
+      const { default: leaflet } = await import("leaflet");
+      if (!active || !mapContainerRef.current) return;
+
+      map = leaflet.map(container, { scrollWheelZoom: false });
+      leaflet
+        .tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution:
+            '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+          maxZoom: 18,
+        })
+        .addTo(map);
+
+      const originIcon = leaflet.divIcon({
+        className: "order-tracking-origin-marker",
+        html: '<div style="width:14px;height:14px;border-radius:50%;background:#1F1F1F;border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.35)"></div>',
+        iconSize: [14, 14],
+        iconAnchor: [7, 7],
+      });
+      const destinationIcon = leaflet.divIcon({
+        className: "order-tracking-destination-marker",
+        html: '<div style="width:16px;height:16px;border-radius:50%;background:#9D2E6B;border:2px solid #fff;box-shadow:0 1px 8px rgba(157,46,107,.45)"></div>',
+        iconSize: [16, 16],
+        iconAnchor: [8, 8],
+      });
+
+      function createPopup(title: string, description: string) {
+        const content = document.createElement("div");
+        const heading = document.createElement("strong");
+        heading.textContent = title;
+        content.append(heading, document.createElement("br"));
+        content.append(document.createTextNode(description));
+        return content;
+      }
+
+      leaflet
+        .marker([ORIGIN.lat, ORIGIN.lng], { icon: originIcon })
+        .addTo(map)
+        .bindPopup(createPopup(ORIGIN.label, "Point d'expédition"));
+      leaflet
+        .marker([destination.lat, destination.lng], {
+          icon: destinationIcon,
+        })
+        .addTo(map)
+        .bindPopup(
+          createPopup(destination.label, "Destination de votre commande"),
+        );
+
+      const route = leaflet
+        .polyline(
+          [
+            [ORIGIN.lat, ORIGIN.lng],
+            [destination.lat, destination.lng],
+          ],
+          { color: "#9D2E6B", weight: 3, dashArray: "6, 6" },
+        )
+        .addTo(map);
+
+      map.fitBounds(route.getBounds().pad(0.35), { maxZoom: 10 });
+      setMapError("");
+    }
+
+    void initializeMap().catch((error: unknown) => {
+      console.error("Could not initialize the order tracking map:", error);
+      if (active) {
+        setMapError("Impossible de charger la carte pour le moment.");
+      }
+    });
+
+    return () => {
+      active = false;
+      map?.remove();
+    };
+  }, [destination.lat, destination.lng, destination.label]);
 
   return (
     <div className="mt-5 space-y-4 border-t border-[#EAE6E1] pt-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-[#1F1F1F]">
-            Carte de suivi • #{orderId.slice(0, 8)}
+            Carte interactive • Commande #{orderId.slice(0, 8)}
           </p>
           <p className="mt-0.5 text-xs text-[#6B655F]">
-            Départ : <span className="font-semibold text-[#1F1F1F]">{origin.label}</span>{" "}
+            Départ :{" "}
+            <span className="font-semibold text-[#1F1F1F]">{ORIGIN.label}</span>{" "}
             → Destination :{" "}
-            <span className="font-semibold text-[#9D2E6B]">{destination.label}</span>
+            <span className="font-semibold text-[#9D2E6B]">
+              {destination.label}
+            </span>
           </p>
         </div>
         <span className="bg-[#F8DCE3] px-2.5 py-1 text-[11px] font-bold text-[#1F1F1F]">
@@ -90,7 +182,9 @@ export default function OrderTrackingMap({
           return (
             <div key={step.key} className="space-y-1.5">
               <div
-                className={`h-1.5 w-full ${active ? "bg-[#1F1F1F]" : "bg-[#EAE6E1]"}`}
+                className={`h-1.5 w-full ${
+                  active ? "bg-[#1F1F1F]" : "bg-[#EAE6E1]"
+                }`}
               />
               <p
                 className={`text-[11px] font-semibold ${
@@ -104,61 +198,25 @@ export default function OrderTrackingMap({
         })}
       </div>
 
-      <div className="relative h-64 w-full overflow-hidden border border-[#EAE6E1] bg-[#FAF8F6] sm:h-72">
-        <svg
-          viewBox="0 0 420 340"
-          className="h-full w-full"
-          role="img"
+      <div className="h-72 w-full overflow-hidden border border-[#EAE6E1] bg-[#FAF8F6] sm:h-80">
+        <div
+          ref={mapContainerRef}
+          className="z-10 h-full w-full"
+          role="region"
           aria-label={`Carte de livraison vers ${destination.label}`}
-        >
-          <rect x="0" y="0" width="420" height="340" fill="#FAF8F6" />
-          <g stroke="#EFECE8" strokeWidth="1">
-            <line x1="0" y1="85" x2="420" y2="85" />
-            <line x1="0" y1="170" x2="420" y2="170" />
-            <line x1="0" y1="255" x2="420" y2="255" />
-            <line x1="105" y1="0" x2="105" y2="340" />
-            <line x1="210" y1="0" x2="210" y2="340" />
-            <line x1="315" y1="0" x2="315" y2="340" />
-          </g>
-          <path
-            d="M198 34 L222 46 L235 66 L268 78 L315 88 L372 104 L362 138 L328 152 L288 158 L254 182 L226 214 L205 256 L176 292 L138 320 L102 325 L78 295 L88 258 L112 224 L126 184 L138 144 L164 106 L182 68 Z"
-            fill="#FFFFFF"
-            stroke="#D6CFC7"
-            strokeWidth="2"
-          />
-          {Object.entries(CITY_COORDS).map(([key, coordinates]) => (
-            <g key={key}>
-              <circle cx={coordinates.x} cy={coordinates.y} r="3" fill="#B8B0A6" />
-              <text x={coordinates.x + 6} y={coordinates.y + 3} fontSize="8.5" fill="#757575">
-                {coordinates.label}
-              </text>
-            </g>
-          ))}
-          <path
-            d={`M ${origin.x} ${origin.y} Q ${(origin.x + destination.x) / 2} ${
-              Math.min(origin.y, destination.y) - 22
-            } ${destination.x} ${destination.y}`}
-            fill="none"
-            stroke="#9D2E6B"
-            strokeWidth="2.5"
-            strokeDasharray="5 4"
-          />
-          <circle cx={origin.x} cy={origin.y} r="5.5" fill="#1F1F1F" stroke="#FFFFFF" strokeWidth="2" />
-          <circle cx={destination.x} cy={destination.y} r="6.5" fill="#9D2E6B" stroke="#FFFFFF" strokeWidth="2" />
-          <text x={destination.x + 9} y={destination.y - 6} fontSize="10" fontWeight="700" fill="#1F1F1F">
-            {destination.label}
-          </text>
-          <g transform={`translate(${truckX}, ${truckY})`}>
-            <circle r="9" fill="#9D2E6B" fillOpacity="0.18" />
-            <circle r="4.5" fill="#9D2E6B" stroke="#FFFFFF" strokeWidth="1.5" />
-          </g>
-        </svg>
-        <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between border border-[#EAE6E1] bg-white/95 px-3 py-2 text-[11.5px]">
-          <span className="text-[#2D2D2D]">
-            Ville de livraison : <strong>{destination.label}</strong>
-          </span>
-          <span className="font-bold text-[#1F1F1F]">Délai estimé : 24h – 48h</span>
-        </div>
+        />
+      </div>
+      {mapError && (
+        <p role="alert" className="text-sm text-red-700">
+          {mapError}
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border border-[#EAE6E1] bg-[#FAF8F6] px-3.5 py-2.5 text-[11.5px]">
+        <span className="text-[#2D2D2D]">
+          Ville de livraison : <strong>{destination.label}</strong>
+        </span>
+        <span className="font-bold text-[#1F1F1F]">Délai estimé : 24h – 48h</span>
       </div>
     </div>
   );
