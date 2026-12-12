@@ -102,85 +102,87 @@ export default function SuiviCommandePage() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-14 sm:px-6">
-      <div className="mb-8 text-center">
-        <h1 className="text-2xl font-semibold text-[#1F1F1F] sm:text-3xl">
-          Suivre ma commande
-        </h1>
-        <p className="mt-2 text-sm text-[#6B655F]">
-          Saisissez le téléphone utilisé lors de l’achat et l’Order ID complet
-          ou ses 8 premiers caractères. La version courte nécessite une
-          connexion.
-        </p>
-      </div>
-
-      <form
-        onSubmit={handleTrack}
-        className="space-y-4 rounded-2xl border border-[#EAE6E1] bg-[#FAF8F6] p-6"
-      >
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="tracking-phone"
-              className="mb-1.5 block text-xs font-semibold text-[#1F1F1F]"
-            >
-              Numéro de téléphone
-            </label>
-            <input
-              id="tracking-phone"
-              type="tel"
-              required
-              maxLength={40}
-              autoComplete="tel"
-              value={phone}
-              onChange={(event) => setPhone(event.target.value)}
-              placeholder="Ex. : 06 12 34 56 78"
-              className="h-11 w-full rounded-xl border border-[#DCD6CE] bg-white px-4 text-sm text-[#1F1F1F] focus:border-[#1F1F1F] focus:outline-none"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="tracking-order-id"
-              className="mb-1.5 block text-xs font-bold text-[#1F1F1F]"
-            >
-              Order ID
-            </label>
-            <input
-              id="tracking-order-id"
-              type="text"
-              required
-              maxLength={40}
-              autoComplete="off"
-              value={orderIdInput}
-              onChange={(event) => setOrderIdInput(event.target.value)}
-              placeholder="Ex: #9169B852 ou ID complet"
-              className="h-11 w-full border border-[#DCD6CE] bg-white px-4 font-mono text-sm text-[#1F1F1F] focus:border-[#1F1F1F] focus:outline-none"
-            />
-          </div>
+    <div className="w-full space-y-8 px-4 py-10 sm:px-8 lg:px-12">
+      <div className="mx-auto max-w-3xl">
+        <div className="mb-6 text-center">
+          <h1 className="text-2xl font-bold text-[#1F1F1F] sm:text-3xl">
+            Suivre ma commande
+          </h1>
+          <p className="mt-2 text-sm text-[#6B655F]">
+            Saisissez le téléphone utilisé lors de l’achat et l’Order ID complet
+            ou ses 8 premiers caractères. La version courte nécessite une
+            connexion.
+          </p>
         </div>
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="h-11 w-full cursor-pointer rounded-full bg-[#1F1F1F] text-sm font-semibold text-white transition-colors hover:bg-[#333333] disabled:cursor-not-allowed disabled:opacity-60"
+        <form
+          onSubmit={handleTrack}
+          className="space-y-4 rounded-2xl border border-[#EAE6E1] bg-[#FAF8F6] p-6"
         >
-          {loading ? "Recherche en cours..." : "Suivre ma commande sur la carte"}
-        </button>
-      </form>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label
+                htmlFor="tracking-phone"
+                className="mb-1.5 block text-xs font-semibold text-[#1F1F1F]"
+              >
+                Numéro de téléphone
+              </label>
+              <input
+                id="tracking-phone"
+                type="tel"
+                required
+                maxLength={40}
+                autoComplete="tel"
+                value={phone}
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder="Ex. : 06 12 34 56 78"
+                className="h-11 w-full rounded-xl border border-[#DCD6CE] bg-white px-4 text-sm text-[#1F1F1F] focus:border-[#1F1F1F] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="tracking-order-id"
+                className="mb-1.5 block text-xs font-bold text-[#1F1F1F]"
+              >
+                Order ID
+              </label>
+              <input
+                id="tracking-order-id"
+                type="text"
+                required
+                maxLength={40}
+                autoComplete="off"
+                value={orderIdInput}
+                onChange={(event) => setOrderIdInput(event.target.value)}
+                placeholder="Ex: #9169B852 ou ID complet"
+                className="h-11 w-full border border-[#DCD6CE] bg-white px-4 font-mono text-sm text-[#1F1F1F] focus:border-[#1F1F1F] focus:outline-none"
+              />
+            </div>
+          </div>
 
-      {message && (
-        <p
-          role="alert"
-          className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-center text-sm text-red-800"
-        >
-          {message}
-        </p>
-      )}
+          <button
+            type="submit"
+            disabled={loading}
+            className="h-11 w-full cursor-pointer rounded-full bg-[#1F1F1F] text-sm font-semibold text-white transition-colors hover:bg-[#333333] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loading ? "Recherche en cours..." : "Suivre ma commande sur la carte"}
+          </button>
+        </form>
+
+        {message && (
+          <p
+            role="alert"
+            className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-center text-sm text-red-800"
+          >
+            {message}
+          </p>
+        )}
+      </div>
 
       {orders !== null && (
-        <div className="mt-8 space-y-6">
+        <div className="w-full space-y-6">
           {orders.length === 0 ? (
-            <p className="rounded-xl border border-[#EAE6E1] bg-white p-6 text-center text-sm text-[#6B655F]">
+            <p className="mx-auto max-w-3xl rounded-xl border border-[#EAE6E1] bg-white p-6 text-center text-sm text-[#6B655F]">
               Aucune commande ne correspond à ce téléphone et à cet Order ID.
             </p>
           ) : (
@@ -192,7 +194,7 @@ export default function SuiviCommandePage() {
               return (
                 <div
                   key={order.id}
-                  className="rounded-2xl border border-[#EAE6E1] bg-white p-5"
+                  className="w-full rounded-2xl border border-[#EAE6E1] bg-white p-6"
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
