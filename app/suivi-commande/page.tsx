@@ -180,10 +180,12 @@ export default function SuiviCommandePage() {
       </div>
 
       {orders !== null && (
-        <div className="w-full space-y-6">
+        <div className="mx-auto max-w-[1280px] space-y-6 px-4 sm:px-6 lg:px-8">
           {orders.length === 0 ? (
             <p className="mx-auto max-w-3xl rounded-xl border border-[#EAE6E1] bg-white p-6 text-center text-sm text-[#6B655F]">
-              Aucune commande ne correspond à ce téléphone et à cet Order ID.
+              Aucune commande correspondante trouvée. Vérifiez que le numéro de
+              téléphone et l&apos;Order ID correspondent bien à la même
+              commande.
             </p>
           ) : (
             orders.map((order) => {
@@ -194,19 +196,22 @@ export default function SuiviCommandePage() {
               return (
                 <div
                   key={order.id}
-                  className="w-full rounded-2xl border border-[#EAE6E1] bg-white p-6"
+                  className="w-full border border-[#EAE6E1] bg-white p-5 sm:p-6"
                 >
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <p className="text-xs text-[#8C857E]">
-                        Commande #{order.id.slice(0, 8).toUpperCase()}
+                        Order ID :{" "}
+                        <span className="font-mono font-semibold text-[#1F1F1F]">
+                          {order.id}
+                        </span>
                         {order.created_at
                           ? ` • ${new Date(order.created_at).toLocaleDateString("fr-MA")}`
                           : ""}
                         {order.city ? ` • ${order.city}` : ""}
                       </p>
                       {order.customer_name && (
-                        <p className="mt-1 text-sm font-semibold text-[#1F1F1F]">
+                        <p className="mt-1 text-sm font-bold text-[#1F1F1F]">
                           {order.customer_name}
                           {typeof order.total_amount === "number"
                             ? ` — ${order.total_amount} DH`

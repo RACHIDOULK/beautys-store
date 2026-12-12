@@ -209,7 +209,7 @@ export default function OrderTrackingMap({
         })}
       </div>
 
-      <div className="relative h-[440px] w-full overflow-hidden border border-[#EAE6E1] bg-[#FAF8F6] sm:h-[560px] lg:h-[640px]">
+      <div className="relative mx-auto aspect-square w-full max-w-[600px] overflow-hidden border border-[#EAE6E1] bg-[#FAF8F6]">
         <div
           ref={mapContainerRef}
           className="z-10 h-full w-full"
