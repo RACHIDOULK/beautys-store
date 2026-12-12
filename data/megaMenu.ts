@@ -410,7 +410,7 @@ export const MEGA_MENU_ITEMS: NavItemConfig[] = [
     id: "beautys-collection",
     label: "Beautys Collection",
     href: "/beautys-collection",
-    highlightColor: "#9D2E6B",
+    highlightColor: "#B81D24",
   },
   {
     id: "bons-plans",

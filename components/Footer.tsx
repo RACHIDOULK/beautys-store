@@ -21,7 +21,7 @@ export default function Footer() {
   return (
     <footer className="mt-20 border-t border-[#EAE6E1] bg-[#FAF8F6] text-[#4A4A4A]">
       <div className="border-b border-[#EAE6E1]">
-        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-8 text-center md:grid-cols-4 sm:px-6 lg:px-8">
+        <div className="grid w-full grid-cols-2 gap-6 px-4 py-8 text-center sm:px-6 md:grid-cols-4 lg:px-8">
           <div>
             <p className="text-sm font-medium text-[#1F1F1F]">
               Livraison 24h-48h
@@ -60,7 +60,7 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 py-12 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
+      <div className="grid w-full grid-cols-1 gap-8 px-4 py-12 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
         <div>
           <Logo size="sm" />
           <p className="mt-3 text-xs leading-relaxed text-[#7A746E]">
@@ -138,8 +138,8 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-[#EAE6E1] px-4 py-5 text-center text-xs text-[#8C857E]">
-        <div className="mx-auto flex max-w-7xl flex-col items-center gap-2 sm:flex-row sm:justify-between">
+      <div className="border-t border-[#EAE6E1] px-4 py-5 text-center text-xs text-[#8C857E] sm:px-6 lg:px-8">
+        <div className="flex w-full flex-col items-center gap-2 sm:flex-row sm:justify-between">
           <p>© 2026 Beautys Morocco. Tous droits réservés.</p>
           <nav aria-label="Informations légales" className="flex gap-4">
             <a

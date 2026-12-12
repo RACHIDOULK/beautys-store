@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { cacheLife } from "next/cache";
 import ProductCard, { type Product } from "@/components/ProductCard";
@@ -9,6 +10,33 @@ type HomeProductsResult = {
   products: Product[];
   error: string | null;
 };
+
+const promotions = [
+  {
+    title: "Nos cadeaux incontournables",
+    description:
+      "Une sélection de coffrets et soins beauté parmi les plus désirés.",
+    image:
+      "https://images.unsplash.com/photo-1612817288484-6f916006741a?auto=format&fit=crop&w=700&q=80",
+    imageAlt: "Nos cadeaux incontournables",
+    imageBackground: "bg-[#F8DCE3]",
+    href: "/bons-plans-cadeaux",
+    buttonLabel: "Découvrir",
+    note: "Livraison rapide 24h-48h partout au Maroc.",
+  },
+  {
+    title: "Routine Éclat & Hydratation",
+    description:
+      "Adoptez les essentiels dermocosmétiques. Une peau éclatante, sans effort.",
+    image:
+      "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?auto=format&fit=crop&w=700&q=80",
+    imageAlt: "Routine Éclat & Hydratation",
+    imageBackground: "bg-[#F4F3F1]",
+    href: "/categorie/soin",
+    buttonLabel: "Découvrir",
+    note: "Produits 100% authentiques avec paiement à la livraison.",
+  },
+];
 
 export const instant = false;
 
@@ -57,21 +85,6 @@ async function getHomeProducts(
   return { products: data ?? [], error: null };
 }
 
-const featuredBrands = [
-  { name: "ISDIN", slug: "isdin", description: "Photoprotection & dermatologie" },
-  { name: "CeraVe", slug: "cerave", description: "Céramides essentiels" },
-  {
-    name: "The Ordinary",
-    slug: "the-ordinary",
-    description: "Actifs purs & ciblés",
-  },
-  {
-    name: "La Roche-Posay",
-    slug: "la-roche-posay",
-    description: "Peaux sensibles",
-  },
-];
-
 export default async function HomePage({
   searchParams,
 }: {
@@ -101,7 +114,7 @@ export default async function HomePage({
     searchQuery,
     brandQuery,
     concernFilter,
-    hasFilters ? 12 : 8,
+    12,
   );
 
   if (result.error) {
@@ -111,141 +124,108 @@ export default async function HomePage({
   let productTitle =
     categoryQuery === "Marques"
       ? "Nos marques"
-      : categoryQuery || "Nouveautés & Best-sellers";
+      : categoryQuery || "Jusqu'à -25% : coffrets soin et maquillage";
   if (concernFilter === "acne") productTitle = "Soins anti-imperfections";
   if (concernFilter === "dry-skin") productTitle = "Soins pour peau sèche";
   if (brandQuery) productTitle = brandQuery;
   if (searchQuery) productTitle = `Résultats pour « ${searchQuery} »`;
 
+  const firstRow = result.products.slice(0, 6);
+  const secondRow = result.products.slice(6, 12);
+
   return (
-    <div className="bg-white">
+    <div className="mx-auto w-full max-w-[1440px] pb-10">
       {!hasFilters && (
         <>
-          <section className="border-b border-[#EAE6E1] bg-[#FAF8F6]">
-            <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-2 lg:px-8">
-              <div className="space-y-6">
-                <span className="inline-block text-xs font-semibold uppercase tracking-[0.2em] text-[#C58F99]">
-                  100% Authentique · Maroc
+          <section className="relative flex h-[150vw] max-h-[565px] w-full items-end justify-center overflow-hidden bg-gradient-to-r from-[#F3E5EC] via-[#ECE7F2] to-[#E6ECF5] px-4 py-4 lg:h-[446px] lg:max-h-none lg:items-center lg:justify-end lg:px-[88px] lg:py-8">
+            <Image
+              src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=1400&q=80"
+              alt="Sélection Beautys.ma"
+              fill
+              priority
+              sizes="100vw"
+              unoptimized
+              className="object-cover object-left opacity-90"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-white/40" />
+
+            <div className="relative z-10 w-full max-w-[480px] bg-white p-4 shadow-sm sm:p-6">
+              <h1 className="text-xl font-bold leading-snug text-[#1F1F1F] sm:text-[24px]">
+                Offre coffrets &amp; soins
+              </h1>
+
+              <div className="mt-3 flex items-center gap-3">
+                <span className="inline-block border border-[#1F1F1F] px-2.5 py-0.5 text-xs font-bold text-[#1F1F1F]">
+                  -25%
                 </span>
-                <h1 className="text-3xl font-light leading-tight text-[#1F1F1F] sm:text-5xl">
-                  Le meilleur de la{" "}
-                  <span className="font-normal">Beauté mondiale</span>, livré
-                  chez vous.
-                </h1>
-                <p className="max-w-lg text-sm leading-relaxed text-[#6B655F] sm:text-base">
-                  Une sélection rigoureuse des soins dermatologiques et
-                  cosmétiques les plus efficaces : ISDIN, CeraVe, The Ordinary
-                  et La Roche-Posay.
+                <p className="text-[13px] text-[#2D2D2D]">
+                  Sur une sélection de soins et coffrets beauté.*
                 </p>
-                <div className="flex flex-wrap items-center gap-4 pt-2">
-                  <Link
-                    href="/#catalog"
-                    className="rounded-full bg-[#1F1F1F] px-7 py-3 text-sm text-white transition hover:bg-[#383838]"
-                  >
-                    Découvrir la sélection
-                  </Link>
-                  <Link
-                    href="/?category=Marques"
-                    className="rounded-full border border-[#EAE6E1] bg-white px-7 py-3 text-sm text-[#1F1F1F] transition hover:border-[#1F1F1F]"
-                  >
-                    Nos marques
-                  </Link>
-                </div>
               </div>
 
-              <div className="rounded-2xl border border-[#EAE6E1] bg-white p-8 shadow-sm">
-                <p className="mb-4 text-xs uppercase tracking-widest text-[#8C857E]">
-                  Explorer par besoin
-                </p>
-                <div className="grid grid-cols-2 gap-3">
-                  <Link
-                    href="/?category=Soin&concern=acne"
-                    className="rounded-xl border border-transparent bg-[#FAF8F6] p-4 transition hover:border-[#D8C3C8] hover:bg-[#F3ECEE]"
-                  >
-                    <p className="text-sm font-medium text-[#1F1F1F]">
-                      Acné &amp; Boutons
-                    </p>
-                    <p className="mt-1 text-xs text-[#7A746E]">
-                      Purifier &amp; apaiser
-                    </p>
-                  </Link>
-                  <Link
-                    href="/?category=Soin&concern=dry-skin"
-                    className="rounded-xl border border-transparent bg-[#FAF8F6] p-4 transition hover:border-[#D8C3C8] hover:bg-[#F3ECEE]"
-                  >
-                    <p className="text-sm font-medium text-[#1F1F1F]">
-                      Peau Sèche
-                    </p>
-                    <p className="mt-1 text-xs text-[#7A746E]">
-                      Hydratation intense
-                    </p>
-                  </Link>
-                  <Link
-                    href="/?category=Soin&search=ISDIN"
-                    className="rounded-xl border border-transparent bg-[#FAF8F6] p-4 transition hover:border-[#D8C3C8] hover:bg-[#F3ECEE]"
-                  >
-                    <p className="text-sm font-medium text-[#1F1F1F]">
-                      Protection SPF
-                    </p>
-                    <p className="mt-1 text-xs text-[#7A746E]">
-                      ISDIN &amp; solaires
-                    </p>
-                  </Link>
-                  <Link
-                    href="/?category=Soin&search=taches"
-                    className="rounded-xl border border-transparent bg-[#FAF8F6] p-4 transition hover:border-[#D8C3C8] hover:bg-[#F3ECEE]"
-                  >
-                    <p className="text-sm font-medium text-[#1F1F1F]">
-                      Taches &amp; Éclat
-                    </p>
-                    <p className="mt-1 text-xs text-[#7A746E]">
-                      Unifier le teint
-                    </p>
-                  </Link>
-                </div>
-              </div>
+              <Link
+                href="/bons-plans-cadeaux"
+                className="mt-4 flex h-8 w-full items-center justify-center border border-[#1F1F1F] bg-white text-[13px] font-bold text-[#1F1F1F] transition-colors hover:bg-[#1F1F1F] hover:text-white"
+              >
+                Découvrir
+              </Link>
+
+              <p className="mt-3 text-[11px] text-[#6B655F]">
+                *Offre valable dans la limite des stocks disponibles au Maroc.
+              </p>
             </div>
           </section>
 
-          <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-            <div className="mb-6 flex items-center justify-between">
-              <h2 className="text-lg font-medium text-[#1F1F1F]">
-                Nos Marques Phares
-              </h2>
-              <Link
-                href="/marques"
-                className="text-xs text-[#8C857E] underline transition hover:text-[#1F1F1F]"
+          <section className="mt-6 grid grid-cols-1 gap-6 px-4 lg:grid-cols-2">
+            {promotions.map((promotion) => (
+              <article
+                key={promotion.title}
+                className="grid grid-cols-1 overflow-hidden rounded-md border border-[#EAE6E1] bg-white sm:min-h-[208px] sm:grid-cols-[45.5%_54.5%]"
               >
-                Voir toutes les marques
-              </Link>
-            </div>
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-              {featuredBrands.map((brand) => (
-                <Link
-                  key={brand.slug}
-                  href={`/marques/${brand.slug}`}
-                  className="rounded-xl border border-[#EAE6E1] bg-white p-5 text-center transition hover:bg-[#FAF8F6]"
+                <div
+                  className={`relative h-52 sm:h-full sm:min-h-[208px] ${promotion.imageBackground}`}
                 >
-                  <p className="text-base font-semibold tracking-wide text-[#1F1F1F]">
-                    {brand.name}
-                  </p>
-                  <p className="mt-1 text-xs text-[#8C857E]">
-                    {brand.description}
-                  </p>
-                </Link>
-              ))}
-            </div>
+                  <Image
+                    src={promotion.image}
+                    alt={promotion.imageAlt}
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 40vw, 25vw"
+                    unoptimized
+                    className="object-cover"
+                  />
+                </div>
+                <div className="flex flex-col justify-between p-3 sm:p-3">
+                  <div>
+                    <h2 className="text-[15px] font-bold text-[#1F1F1F]">
+                      {promotion.title}
+                    </h2>
+                    <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#3D3D3D]">
+                      {promotion.description}
+                    </p>
+                  </div>
+
+                  <div className="mt-4">
+                    <Link
+                      href={promotion.href}
+                      className="flex h-8 w-full items-center justify-center border border-[#1F1F1F] bg-white text-[12.5px] font-bold text-[#1F1F1F] transition-colors hover:bg-[#1F1F1F] hover:text-white"
+                    >
+                      {promotion.buttonLabel}
+                    </Link>
+                    <p className="mt-2 text-[10.5px] text-[#757575]">
+                      {promotion.note}
+                    </p>
+                  </div>
+                </div>
+              </article>
+            ))}
           </section>
         </>
       )}
 
-      <section
-        id="catalog"
-        className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8"
-      >
-        <div className="mb-8 flex items-center justify-between">
+      <section className={hasFilters ? "px-4 py-8" : "mt-6 px-4"}>
+        <div className="mb-5 flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-xl font-medium text-[#1F1F1F]">
+            <h2 className="text-lg font-bold text-[#1F1F1F] sm:text-[21px]">
               {productTitle}
             </h2>
             {!hasFilters && (
@@ -256,8 +236,8 @@ export default async function HomePage({
           </div>
           {!hasFilters && (
             <Link
-              href="/#catalog"
-              className="border-b border-[#1F1F1F] pb-0.5 text-xs font-medium text-[#1F1F1F] transition hover:border-[#C58F99] hover:text-[#C58F99]"
+              href="/bons-plans-cadeaux"
+              className="shrink-0 border border-[#DCD6CE] px-3.5 py-1.5 text-xs font-bold text-[#1F1F1F] transition-colors hover:border-[#1F1F1F]"
             >
               Voir tout
             </Link>
@@ -271,14 +251,16 @@ export default async function HomePage({
           >
             Une erreur est survenue pendant le chargement des produits.
           </p>
-        ) : result.products.length > 0 ? (
-          <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-4">
-            {result.products.map((product) => (
+        ) : firstRow.length > 0 ? (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            {firstRow.map((product) => (
               <ProductCard
                 key={product.id}
                 product={product}
                 badge={
-                  product.is_bestseller === true ? "BEAUTY5 -5%" : product.category
+                  product.is_bestseller === true
+                    ? "BEAUTY5 -5%"
+                    : product.category
                 }
               />
             ))}
@@ -298,6 +280,32 @@ export default async function HomePage({
           </div>
         )}
       </section>
+
+      {!hasFilters && secondRow.length > 0 && (
+        <section className="mt-10 border-t border-[#F0ECE6] px-4 pt-4">
+          <div className="mb-5 flex items-center justify-between gap-4">
+            <h2 className="text-lg font-bold text-[#1F1F1F] sm:text-[21px]">
+              Nouveautés &amp; Tendances au Maroc
+            </h2>
+            <Link
+              href="/nouveautes-tendances"
+              className="shrink-0 border border-[#DCD6CE] px-3.5 py-1.5 text-xs font-bold text-[#1F1F1F] transition-colors hover:border-[#1F1F1F]"
+            >
+              Voir tout
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+            {secondRow.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                badge="Nouveau"
+              />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

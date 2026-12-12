@@ -53,7 +53,10 @@ export default function AccountPage() {
           await supabase.auth.getUser();
 
         if (userError) {
-          if (userError.status === 401) {
+          if (
+            userError.status === 401 ||
+            userError.name === "AuthSessionMissingError"
+          ) {
             router.replace("/login");
             return;
           }
@@ -247,7 +250,7 @@ export default function AccountPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="border border-gray-200 rounded-xl p-6 text-center">
+            <div id="favoris" className="border border-gray-200 rounded-xl p-6 text-center">
               <h3 className="font-bold mb-2 text-sm">Mes favoris</h3>
               <p className="text-xs text-gray-500 mb-4">
                 Retrouvez vos produits préférés.

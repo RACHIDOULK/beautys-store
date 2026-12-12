@@ -30,13 +30,13 @@ const elMessiri = El_Messiri({
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-menu",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Beautys Morocco | Soins & Cosmétiques Authentiques au Maroc",
+  title: "Beautys.ma | Soins & Cosmétiques Authentiques au Maroc",
   description:
     "Découvrez ISDIN, CeraVe, The Ordinary et La Roche-Posay avec livraison rapide partout au Maroc et paiement à la livraison.",
 };
@@ -52,13 +52,12 @@ export default function RootLayout({
       className={`${elMessiri.variable} ${jakarta.variable}`}
     >
       <body
-        className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col bg-white text-[#1F1F1F] antialiased`}
+        style={{ fontFamily: "var(--font-menu), sans-serif" }}
+      className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen w-full flex-col overflow-x-hidden bg-white text-[#1F1F1F] antialiased`}
       >
         <CartProvider>
           <Header />
-          <main className="flex-grow">
-            {children}
-          </main>
+          <main className="w-full flex-grow">{children}</main>
           <Footer />
           <WhatsAppButton />
         </CartProvider>

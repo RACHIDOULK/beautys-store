@@ -27,14 +27,14 @@ export default function MegaNav() {
   return (
     <div
       style={{ fontFamily: "var(--font-menu), sans-serif" }}
-      className="relative border-y border-[#EAE6E1] bg-white"
+      className="relative border-b border-[#EAE6E1] bg-white"
       onMouseLeave={() => setActiveItem(null)}
       onKeyDown={(event) => {
         if (event.key === "Escape") setActiveItem(null);
       }}
     >
       <nav aria-label="Navigation principale">
-        <div className="mx-auto flex h-12 max-w-[1400px] items-center justify-start gap-6 overflow-x-auto px-4 sm:gap-7 sm:px-6 lg:justify-center lg:px-10 xl:gap-9">
+        <div className="mx-auto flex h-[54px] w-full max-w-[1440px] items-center justify-between gap-4 overflow-x-auto whitespace-nowrap px-4 no-scrollbar lg:px-6">
           {MEGA_MENU_ITEMS.map((item) => {
             const isOpen = activeItem?.id === item.id;
             const menuId = `mega-menu-${item.id}`;
@@ -58,7 +58,7 @@ export default function MegaNav() {
                       ? { color: item.highlightColor }
                       : undefined
                   }
-                  className={`inline-flex h-full items-center border-b-[3px] text-[13.5px] font-semibold tracking-[0.01em] transition-colors sm:text-[14px] ${
+                  className={`inline-flex h-full items-center border-b-[3px] text-[15px] font-medium tracking-[0.01em] transition-colors ${
                     isOpen
                       ? "border-[#1F1F1F] text-[#1F1F1F]"
                       : "border-transparent text-[#1F1F1F] hover:border-[#1F1F1F]"
@@ -93,7 +93,7 @@ export default function MegaNav() {
           id={`mega-menu-${activeItem.id}`}
           className="absolute left-0 top-full z-50 w-full border-b border-[#EAE6E1] bg-white shadow-[0_18px_35px_-15px_rgba(0,0,0,0.08)]"
         >
-          <div className="mx-auto grid max-h-[75vh] max-w-[1280px] grid-cols-1 gap-7 overflow-y-auto px-5 py-7 sm:grid-cols-2 sm:px-6 lg:max-h-none lg:grid-cols-4 lg:gap-10 lg:overflow-visible lg:px-10 lg:py-9">
+          <div className="grid max-h-[75vh] w-full grid-cols-1 gap-7 overflow-y-auto px-4 py-7 sm:grid-cols-2 sm:px-6 lg:max-h-none lg:grid-cols-4 lg:gap-10 lg:overflow-visible lg:px-10 lg:py-9">
             {activeItem.columns.map((column, columnIndex) => (
               <div key={`${activeItem.id}-${columnIndex}`} className="space-y-7">
                 {column.groups.map((group, groupIndex) => (
