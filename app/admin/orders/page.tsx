@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Package, Clock, CheckCircle, Truck, ArrowRight } from "lucide-react";
-import CourierLocationControl from "@/components/CourierLocationControl";
+import AdminLiveDeliveryButton from "@/components/AdminLiveDeliveryButton";
 
 type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered";
 
@@ -173,6 +173,12 @@ export default function AdminOrdersPage() {
         </div>
       )}
 
+      <AdminLiveDeliveryButton
+        orderIds={orders
+          .filter((order) => order.status === "shipped")
+          .map((order) => order.id)}
+      />
+
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] text-left border-collapse">
@@ -253,9 +259,6 @@ export default function AdminOrdersPage() {
                         <option value="shipped">Expédiée</option>
                         <option value="delivered">Livrée</option>
                       </select>
-                      {order.status === "shipped" && (
-                        <CourierLocationControl orderId={order.id} />
-                      )}
                     </td>
                   </tr>
                 ))

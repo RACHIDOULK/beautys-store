@@ -16,13 +16,28 @@ export async function POST(request: Request) {
   } catch {
     return errorResponse("Données de localisation invalides.", 400);
   }
-  if (
-    !isRecord(body) ||
-    typeof body.orderId !== "string" ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      body.orderId,
-    )
-  ) {
+  const isUuid = (value: unknown): value is string =>
+    typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      value,
+    );
+  if (!isRecord(body)) {
+    return errorResponse("Données de localisation invalides.", 400);
+  }
+
+  let orderIds: string[];
+  if (Array.isArray(body.orderIds)) {
+    if (
+      body.orderIds.length === 0 ||
+      body.orderIds.length > 500 ||
+      !body.orderIds.every(isUuid)
+    ) {
+      return errorResponse("Données de localisation invalides.", 400);
+    }
+    orderIds = [...new Set(body.orderIds)];
+  } else if (isUuid(body.orderId)) {
+    orderIds = [body.orderId];
+  } else {
     return errorResponse("Données de localisation invalides.", 400);
   }
 
@@ -53,16 +68,15 @@ export async function POST(request: Request) {
       courier_lng: coordinates?.lng ?? null,
       courier_location_updated_at: coordinates ? new Date().toISOString() : null,
     })
-    .eq("id", body.orderId)
+    .in("id", orderIds)
     .eq("status", "shipped")
-    .select("id")
-    .maybeSingle();
+    .select("id");
 
   if (error) {
     console.error("Admin API could not update courier location:", error.message);
     return errorResponse("Impossible d’actualiser la position du livreur.", 500);
   }
-  if (!data) {
+  if (!data?.length) {
     return errorResponse(
       "Le suivi de position est disponible uniquement pour une commande expédiée.",
       409,
@@ -70,7 +84,7 @@ export async function POST(request: Request) {
   }
 
   return Response.json(
-    { message: "Position actualisée." },
+    { message: "Position actualisée.", updatedCount: data.length },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
