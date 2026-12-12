@@ -57,6 +57,7 @@ export default function OrderTrackingMap({
   orderId,
 }: OrderTrackingMapProps) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
+  const mapInstanceRef = useRef<LeafletMap | null>(null);
   const [mapError, setMapError] = useState("");
 
   const normalizedCity = normalizeText(city || "");
@@ -75,8 +76,8 @@ export default function OrderTrackingMap({
 
   useEffect(() => {
     let active = true;
-    let map: LeafletMap | null = null;
     let resizeTimeout: ReturnType<typeof setTimeout> | null = null;
+    let resizeObserver: ResizeObserver | null = null;
 
     async function initializeMap() {
       const container = mapContainerRef.current;
@@ -85,7 +86,9 @@ export default function OrderTrackingMap({
       const { default: leaflet } = await import("leaflet");
       if (!active || !mapContainerRef.current) return;
 
-      map = leaflet.map(container, { scrollWheelZoom: false });
+      mapInstanceRef.current?.remove();
+      const map = leaflet.map(container, { scrollWheelZoom: false });
+      mapInstanceRef.current = map;
       leaflet
         .tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
           attribution:
@@ -140,13 +143,22 @@ export default function OrderTrackingMap({
         .addTo(map);
 
       const bounds = route.getBounds();
-      map.fitBounds(bounds.pad(0.25));
-      const activeMap = map;
+      map.fitBounds(bounds, { padding: [32, 32], maxZoom: 13 });
       resizeTimeout = setTimeout(() => {
-        if (active) {
-          activeMap.invalidateSize();
+        if (active && mapInstanceRef.current === map) {
+          map.invalidateSize();
         }
-      }, 150);
+      }, 120);
+
+      if (typeof ResizeObserver !== "undefined") {
+        resizeObserver = new ResizeObserver(() => {
+          if (active && mapInstanceRef.current === map) {
+            map.invalidateSize();
+          }
+        });
+        resizeObserver.observe(container);
+      }
+
       setMapError("");
     }
 
@@ -162,7 +174,9 @@ export default function OrderTrackingMap({
       if (resizeTimeout !== null) {
         clearTimeout(resizeTimeout);
       }
-      map?.remove();
+      resizeObserver?.disconnect();
+      mapInstanceRef.current?.remove();
+      mapInstanceRef.current = null;
     };
   }, [destination.lat, destination.lng, destination.label]);
 
@@ -209,7 +223,7 @@ export default function OrderTrackingMap({
         })}
       </div>
 
-      <div className="relative mx-auto aspect-square w-full max-w-[600px] overflow-hidden border border-[#EAE6E1] bg-[#FAF8F6]">
+      <div className="relative aspect-square w-full overflow-hidden border border-[#EAE6E1] bg-[#FAF8F6]">
         <div
           ref={mapContainerRef}
           className="z-10 h-full w-full"
