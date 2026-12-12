@@ -76,6 +76,7 @@ export default function OrderTrackingMap({
   useEffect(() => {
     let active = true;
     let map: LeafletMap | null = null;
+    let resizeTimeout: ReturnType<typeof setTimeout> | null = null;
 
     async function initializeMap() {
       const container = mapContainerRef.current;
@@ -138,7 +139,14 @@ export default function OrderTrackingMap({
         )
         .addTo(map);
 
-      map.fitBounds(route.getBounds().pad(0.35), { maxZoom: 10 });
+      const bounds = route.getBounds();
+      map.fitBounds(bounds.pad(0.25));
+      const activeMap = map;
+      resizeTimeout = setTimeout(() => {
+        if (active) {
+          activeMap.invalidateSize();
+        }
+      }, 150);
       setMapError("");
     }
 
@@ -151,6 +159,9 @@ export default function OrderTrackingMap({
 
     return () => {
       active = false;
+      if (resizeTimeout !== null) {
+        clearTimeout(resizeTimeout);
+      }
       map?.remove();
     };
   }, [destination.lat, destination.lng, destination.label]);
@@ -198,7 +209,7 @@ export default function OrderTrackingMap({
         })}
       </div>
 
-      <div className="h-72 w-full overflow-hidden border border-[#EAE6E1] bg-[#FAF8F6] sm:h-80">
+      <div className="relative h-[420px] w-full overflow-hidden border border-[#EAE6E1] bg-[#FAF8F6] sm:h-[500px] lg:h-[560px]">
         <div
           ref={mapContainerRef}
           className="z-10 h-full w-full"
