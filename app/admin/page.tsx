@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Package } from "lucide-react";
+import AdminOverview from "@/components/AdminOverview";
 
 type AdminApiResponse = {
   email?: string;
@@ -13,6 +14,21 @@ type AdminApiResponse = {
   product?: AdminProduct;
   error?: string;
   message?: string;
+};
+
+type AdminOrder = {
+  id: string;
+  created_at: string;
+  total_amount: number;
+  status: string;
+  customer_name: string | null;
+  phone: string | null;
+  city: string | null;
+};
+
+type AdminOrdersApiResponse = {
+  orders?: AdminOrder[];
+  error?: string;
 };
 
 type AdminProduct = {
@@ -38,7 +54,7 @@ type ProductEditForm = {
   category: string;
 };
 
-type AdminTab = "bestsellers" | "products" | "add";
+type AdminTab = "overview" | "bestsellers" | "products" | "add";
 
 const initialFormData = {
   brand: "",
@@ -58,10 +74,13 @@ export default function AdminPage() {
   const [isAuthorized, setIsAuthorized] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [products, setProducts] = useState<AdminProduct[]>([]);
+  const [orders, setOrders] = useState<AdminOrder[]>([]);
+  const [ordersError, setOrdersError] = useState("");
+  const [dashboardTime, setDashboardTime] = useState(0);
   const [updatingProductId, setUpdatingProductId] = useState<number | null>(null);
   const [deletingProductId, setDeletingProductId] = useState<number | null>(null);
   const [isUpdatingProduct, setIsUpdatingProduct] = useState(false);
-  const [activeTab, setActiveTab] = useState<AdminTab>("products");
+  const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   const [editingProduct, setEditingProduct] = useState<AdminProduct | null>(null);
   const [editFormData, setEditFormData] = useState<ProductEditForm | null>(null);
   const router = useRouter();
@@ -112,9 +131,39 @@ export default function AdminPage() {
           return;
         }
 
+        let loadedOrders: AdminOrder[] = [];
+        let loadedOrdersError = "";
+        try {
+          const ordersResponse = await fetch("/api/admin/orders", {
+            headers: { Authorization: `Bearer ${session.access_token}` },
+            cache: "no-store",
+          });
+          const ordersResult =
+            (await ordersResponse.json()) as AdminOrdersApiResponse;
+          if (ordersResponse.status === 401) {
+            router.replace("/login");
+            return;
+          }
+          if (ordersResponse.status === 403) {
+            router.replace("/");
+            return;
+          }
+          if (!ordersResponse.ok || !Array.isArray(ordersResult.orders)) {
+            loadedOrdersError =
+              ordersResult.error ?? "تعذر تحميل بيانات الطلبات.";
+          } else {
+            loadedOrders = ordersResult.orders;
+          }
+        } catch {
+          loadedOrdersError = "تعذر الاتصال بخادم الطلبات.";
+        }
+
         if (active) {
           setAdminEmail(result.email);
           setProducts(result.products);
+          setOrders(loadedOrders);
+          setOrdersError(loadedOrdersError);
+          setDashboardTime(Date.now());
           setIsAuthorized(true);
         }
       } catch {
@@ -409,6 +458,19 @@ export default function AdminPage() {
     return <div className="text-center py-20 text-red-600">{message || "ليس لديك صلاحية الوصول."}</div>;
   }
 
+  if (activeTab === "overview") {
+    return (
+      <AdminOverview
+        adminEmail={adminEmail}
+        orders={orders}
+        ordersError={ordersError}
+        products={products}
+        now={dashboardTime}
+        onNavigate={setActiveTab}
+      />
+    );
+  }
+
   return (
     <div className="container mx-auto max-w-7xl px-4 py-12">
       <div className="flex items-center justify-between mb-8">
@@ -424,6 +486,7 @@ export default function AdminPage() {
 
       <nav className="mb-6 flex flex-wrap gap-2" aria-label="أقسام لوحة الإدارة">
         {([
+          ["overview", "نظرة عامة"],
           ["products", "إدارة المنتجات"],
           ["add", "إضافة منتج"],
           ["bestsellers", "عرض BEAUTY5"],

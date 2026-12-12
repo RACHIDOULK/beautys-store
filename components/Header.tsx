@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Heart, Truck } from "lucide-react";
 import AnnouncementSlider from "@/components/AnnouncementSlider";
 import Logo from "@/components/Logo";
@@ -11,8 +12,13 @@ import UserNav from "@/components/UserNav";
 import { useCart } from "@/context/CartContext";
 
 export default function Header() {
+  const pathname = usePathname();
   const { cartCount } = useCart();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+    return null;
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-[#EAE6E1] bg-white">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import {
   El_Messiri,
   Plus_Jakarta_Sans,
@@ -7,8 +8,7 @@ import {
 } from "next/font/google";
 import { CartProvider } from "@/context/CartContext";
 import Header from "@/components/Header";
-import WhatsAppButton from "@/components/WhatsAppButton";
-import Footer from "@/components/Footer";
+import StoreFooter from "@/components/StoreFooter";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -56,10 +56,13 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen w-full flex-col overflow-x-hidden bg-white text-[#1F1F1F] antialiased`}
       >
         <CartProvider>
+        <Suspense fallback={null}>
           <Header />
+        </Suspense>
           <main className="w-full flex-grow">{children}</main>
-          <Footer />
-          <WhatsAppButton />
+        <Suspense fallback={null}>
+          <StoreFooter />
+        </Suspense>
         </CartProvider>
       </body>
     </html>
