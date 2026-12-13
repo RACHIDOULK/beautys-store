@@ -3,9 +3,9 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { Package, Clock, CheckCircle, Truck, ArrowRight } from "lucide-react";
+import { Clock, CheckCircle, Truck } from "lucide-react";
 import AdminLiveDeliveryButton from "@/components/AdminLiveDeliveryButton";
+import AdminPageShell from "@/components/AdminPageShell";
 
 type OrderStatus = "pending" | "confirmed" | "shipped" | "delivered";
 
@@ -152,21 +152,26 @@ export default function AdminOrdersPage() {
     }
   };
 
-  if (loading) return <div className="text-center py-20">جاري تحميل الطلبات...</div>;
+  if (loading) {
+    return (
+      <AdminPageShell
+        title="Orders"
+        subtitle="Gestion des commandes et mise à jour des statuts."
+      >
+        <p className="py-20 text-center text-sm text-slate-500">
+          جاري تحميل الطلبات...
+        </p>
+      </AdminPageShell>
+    );
+  }
 
   return (
-    <div className="container mx-auto px-4 py-12 max-w-6xl">
-      <div className="flex items-center justify-between mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 flex items-center gap-2">
-          <Package className="w-7 h-7" />
-          إدارة الطلبات (Orders)
-        </h1>
-        <Link href="/admin" className="text-sm font-bold text-pink-600 hover:underline flex items-center gap-1">
-          <ArrowRight className="w-4 h-4 rotate-180" />
-          العودة للوحة التحكم
-        </Link>
-      </div>
-
+    <AdminPageShell
+      title="Orders"
+      subtitle="Gestion des commandes beautys.ma et mise à jour des statuts de livraison."
+      actionLabel="Page Suivi Client"
+      actionHref="/suivi-commande"
+    >
       {message && (
         <div className="p-3 rounded-lg text-sm mb-6 bg-red-50 text-red-700" role="alert">
           {message}
@@ -267,6 +272,6 @@ export default function AdminOrdersPage() {
           </table>
         </div>
       </div>
-    </div>
+    </AdminPageShell>
   );
 }
