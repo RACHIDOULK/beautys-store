@@ -4,6 +4,9 @@ import { authorizeAdmin, errorResponse } from "@/lib/admin-server";
 type ProductFields = {
   brand: string;
   name: string;
+  sku: string | null;
+  stock: number | null;
+  status: ProductStatus;
   price: number;
   old_price: number | null;
   rating: number;
@@ -17,8 +20,10 @@ type ProductInput = ProductFields & {
   images: string[];
 };
 
+type ProductStatus = "active" | "low_stock" | "out_of_stock" | "draft";
+
 const adminProductSelection =
-  "id, brand, name, category, price, old_price, rating, image_url, images, description, is_bestseller";
+  "id, brand, name, sku, stock, status, category, price, old_price, rating, image_url, images, description, is_bestseller, created_at";
 
 const imageExtensions: Record<string, string> = {
   "image/avif": "avif",
@@ -30,6 +35,18 @@ const maxProductImages = 8;
 const maxImageSizeBytes = 3 * 1024 * 1024;
 const maxTotalImageSizeBytes = 4 * 1024 * 1024;
 const imageBucket = "product-images";
+
+function normalizeProductStatus(
+  stock: number | null,
+  status: ProductStatus,
+): ProductStatus {
+  if (status === "draft") return "draft";
+  if (status === "out_of_stock" || stock === 0) return "out_of_stock";
+  if (status === "low_stock" || (stock !== null && stock <= 15)) {
+    return "low_stock";
+  }
+  return "active";
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -43,6 +60,9 @@ function parseProductFields(input: unknown): ProductFields | null {
   const {
     brand,
     name,
+    sku,
+    stock,
+    status,
     price,
     old_price,
     rating,
@@ -51,6 +71,22 @@ function parseProductFields(input: unknown): ProductFields | null {
     is_bestseller,
   } = input;
 
+  const parsedSku =
+    sku === undefined || sku === null || sku === ""
+      ? null
+      : typeof sku === "string" && sku.trim().length <= 100
+        ? sku.trim() || null
+        : undefined;
+  const parsedStock =
+    stock === undefined || stock === null || stock === ""
+      ? null
+      : typeof stock === "number" &&
+          Number.isSafeInteger(stock) &&
+          stock >= 0
+        ? stock
+        : undefined;
+  const parsedStatus = status === undefined ? "active" : status;
+
   if (
     typeof brand !== "string" ||
     brand.trim().length === 0 ||
@@ -58,6 +94,12 @@ function parseProductFields(input: unknown): ProductFields | null {
     typeof name !== "string" ||
     name.trim().length === 0 ||
     name.length > 200 ||
+    parsedSku === undefined ||
+    parsedStock === undefined ||
+    (parsedStatus !== "active" &&
+      parsedStatus !== "low_stock" &&
+      parsedStatus !== "out_of_stock" &&
+      parsedStatus !== "draft") ||
     typeof price !== "number" ||
     !Number.isFinite(price) ||
     price <= 0 ||
@@ -81,9 +123,14 @@ function parseProductFields(input: unknown): ProductFields | null {
     return null;
   }
 
+  const normalizedStatus = normalizeProductStatus(parsedStock, parsedStatus);
+
   return {
     brand: brand.trim(),
     name: name.trim(),
+    sku: parsedSku,
+    stock: parsedStock,
+    status: normalizedStatus,
     price,
     old_price,
     rating,
@@ -160,6 +207,12 @@ function parseProductFormData(formData: FormData): {
   const fields = parseProductFields({
     brand: formData.get("brand"),
     name: formData.get("name"),
+    sku: formData.get("sku"),
+    stock:
+      formData.get("stock") === null || formData.get("stock") === ""
+        ? null
+        : Number(formData.get("stock")),
+    status: formData.get("status") ?? undefined,
     price: Number(formData.get("price")),
     old_price:
       oldPriceValue === null || oldPriceValue === ""
@@ -230,8 +283,28 @@ export async function GET(request: Request) {
     return errorResponse("تعذر تحميل المنتجات.", 500);
   }
 
+  const { data: productSales, error: salesError } = await adminClient
+    .from("product_sales_counts")
+    .select("product_id, sales_count");
+
+  if (salesError) {
+    console.error("Admin API could not fetch product sales counts:", salesError.message);
+    return errorResponse("تعذر تحميل بيانات مبيعات المنتجات.", 500);
+  }
+
+  const salesByProductId = new Map<number, number>();
+  for (const sale of productSales ?? []) {
+    salesByProductId.set(Number(sale.product_id), Number(sale.sales_count));
+  }
+
   return Response.json(
-    { email: authorization.email, products },
+    {
+      email: authorization.email,
+      products: (products ?? []).map((product) => ({
+        ...product,
+        sales_count: salesByProductId.get(Number(product.id)) ?? 0,
+      })),
+    },
     { headers: { "Cache-Control": "no-store" } },
   );
 }
@@ -337,11 +410,17 @@ export async function POST(request: Request) {
       }
     }
     console.error("Admin API could not insert a product:", error?.message ?? "No product returned.");
+    if (error?.code === "23505") {
+      return errorResponse("رمز SKU مستخدم لمنتج آخر.", 409);
+    }
     return errorResponse("تعذر إضافة المنتج. تحقق من قاعدة البيانات.", 500);
   }
 
   return Response.json(
-    { message: "تم إضافة المنتج بنجاح.", product: createdProduct },
+    {
+      message: "تم إضافة المنتج بنجاح.",
+      product: { ...createdProduct, sales_count: 0 },
+    },
     { status: 201, headers: { "Cache-Control": "no-store" } },
   );
 }
@@ -411,6 +490,9 @@ export async function PATCH(request: Request) {
       .single();
 
     if (updateError || !updatedProduct) {
+      if (updateError?.code === "23505") {
+        return errorResponse("رمز SKU مستخدم لمنتج آخر.", 409);
+      }
       console.error(
         "Admin API could not update a product:",
         updateError?.message ?? "No product returned.",

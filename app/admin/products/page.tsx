@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import AdminPageShell from "@/components/AdminPageShell";
@@ -18,6 +18,11 @@ type AdminProduct = {
   id: number;
   brand: string;
   name: string;
+  sku: string | null;
+  stock: number | null;
+  status: ProductStatus;
+  sales_count: number;
+  created_at?: string | null;
   price: number;
   old_price: number | null;
   rating: number;
@@ -28,9 +33,16 @@ type AdminProduct = {
   is_bestseller: boolean;
 };
 
+type ProductStatus = "active" | "low_stock" | "out_of_stock" | "draft";
+type ProductStatusTab = "all" | ProductStatus | "untracked";
+type SortOrder = "newest" | "price_high" | "price_low" | "sales";
+
 type ProductEditForm = {
   brand: string;
   name: string;
+  sku: string;
+  stock: string;
+  status: ProductStatus;
   price: string;
   old_price: string;
   description: string;
@@ -42,6 +54,8 @@ type AdminTab = "bestsellers" | "products" | "add";
 const initialFormData = {
   brand: "",
   name: "",
+  sku: "",
+  stock: "25",
   price: "",
   old_price: "",
   rating: "5",
@@ -50,6 +64,37 @@ const initialFormData = {
   category: "Parfums",
   is_bestseller: false,
 };
+
+function getProductTitle(product: AdminProduct): string {
+  return product.name.trim() || "Produit Beautys";
+}
+
+function getFirstImage(product: AdminProduct): string | null {
+  return product.images?.[0] || product.image_url || null;
+}
+
+function deriveProductStatus(product: AdminProduct): ProductStatusTab {
+  const rawStatus = product.status;
+  if (rawStatus === "draft") return "draft";
+  if (rawStatus === "out_of_stock" || product.stock === 0) {
+    return "out_of_stock";
+  }
+  if (
+    rawStatus === "low_stock" ||
+    (product.stock !== null && product.stock <= 15)
+  ) {
+    return "low_stock";
+  }
+  return product.stock === null ? "untracked" : "active";
+}
+
+function getSkuLabel(product: AdminProduct): string {
+  if (product.sku?.trim()) return product.sku.trim();
+  const categoryPrefix =
+    (product.category || "BT").replace(/[^a-zA-Z]/g, "").slice(0, 2).toUpperCase() ||
+    "BT";
+  return `SKU ${categoryPrefix}-${String(product.id).padStart(4, "0")}`;
+}
 
 export default function AdminPage() {
   const [adminEmail, setAdminEmail] = useState("");
@@ -61,6 +106,14 @@ export default function AdminPage() {
   const [deletingProductId, setDeletingProductId] = useState<number | null>(null);
   const [isUpdatingProduct, setIsUpdatingProduct] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTab>("products");
+  const [statusTab, setStatusTab] = useState<ProductStatusTab>("all");
+  const [globalSearch, setGlobalSearch] = useState("");
+  const [productSearch, setProductSearch] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("newest");
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [refreshKey, setRefreshKey] = useState(0);
   const [editingProduct, setEditingProduct] = useState<AdminProduct | null>(null);
   const [editFormData, setEditFormData] = useState<ProductEditForm | null>(null);
   const router = useRouter();
@@ -69,6 +122,7 @@ export default function AdminPage() {
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const imagePreviewsRef = useRef<string[]>([]);
+  const pageSize = 10;
 
   useEffect(
     () => () => {
@@ -81,8 +135,14 @@ export default function AdminPage() {
     let active = true;
 
     const checkAdminAccess = async () => {
+      setLoading(true);
+      setMessage("");
       try {
-        const { data: { session } } = await supabase.auth.getSession();
+        const {
+          data: { session },
+          error: sessionError,
+        } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
         if (!session) {
           router.replace("/login");
           return;
@@ -127,7 +187,7 @@ export default function AdminPage() {
     return () => {
       active = false;
     };
-  }, [router]);
+  }, [router, refreshKey]);
 
   const clearSelectedImages = () => {
     imagePreviewsRef.current.forEach((url) => URL.revokeObjectURL(url));
@@ -149,6 +209,12 @@ export default function AdminPage() {
   const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage("");
+
+    const stock = Number(formData.stock);
+    if (!Number.isSafeInteger(stock) || stock < 0) {
+      setMessage("أدخل كمية مخزون صحيحة (صفر أو أكثر).");
+      return;
+    }
 
     const totalImageSize = selectedImages.reduce(
       (total, image) => total + image.size,
@@ -179,6 +245,12 @@ export default function AdminPage() {
       const requestBody = new FormData();
       requestBody.set("brand", formData.brand);
       requestBody.set("name", formData.name);
+      requestBody.set("sku", formData.sku);
+      requestBody.set("stock", String(stock));
+      requestBody.set(
+        "status",
+        stock === 0 ? "out_of_stock" : stock <= 15 ? "low_stock" : "active",
+      );
       requestBody.set("price", formData.price);
       requestBody.set("old_price", formData.old_price);
       requestBody.set("rating", formData.rating);
@@ -217,6 +289,7 @@ export default function AdminPage() {
       }
       setFormData({ ...initialFormData });
       clearSelectedImages();
+      setActiveTab("products");
     } catch {
       setMessage("تعذر الاتصال بخادم الإدارة.");
     } finally {
@@ -279,15 +352,20 @@ export default function AdminPage() {
 
     setMessage("");
     const price = Number(editFormData.price);
+    const stock = editFormData.stock.trim()
+      ? Number(editFormData.stock)
+      : null;
     const oldPrice = editFormData.old_price.trim()
       ? Number(editFormData.old_price)
       : null;
     if (
       !Number.isFinite(price) ||
       price <= 0 ||
+      (stock !== null && (!Number.isSafeInteger(stock) || stock < 0)) ||
+      editFormData.sku.trim().length > 100 ||
       (oldPrice !== null && (!Number.isFinite(oldPrice) || oldPrice <= 0))
     ) {
-      setMessage("تحقق من السعر والسعر القديم.");
+      setMessage("تحقق من رمز SKU والمخزون والسعر والسعر القديم.");
       return;
     }
 
@@ -310,6 +388,9 @@ export default function AdminPage() {
           productId: editingProduct.id,
           brand: editFormData.brand,
           name: editFormData.name,
+          sku: editFormData.sku.trim() || null,
+          stock,
+          status: editFormData.status,
           price,
           old_price: oldPrice,
           rating: Number(editingProduct.rating),
@@ -340,7 +421,9 @@ export default function AdminPage() {
 
       setProducts((currentProducts) =>
         currentProducts.map((product) =>
-          product.id === editingProduct.id ? updatedProduct : product,
+          product.id === editingProduct.id
+            ? { ...updatedProduct, sales_count: editingProduct.sales_count }
+            : product,
         ),
       );
       setEditingProduct(null);
@@ -401,6 +484,232 @@ export default function AdminPage() {
     } finally {
       setDeletingProductId(null);
     }
+  };
+
+  const categoriesList = useMemo(() => {
+    const categories = new Set(
+      products
+        .map((product) => product.category?.trim())
+        .filter((category): category is string => Boolean(category)),
+    );
+    return Array.from(categories).sort((a, b) => a.localeCompare(b));
+  }, [products]);
+
+  const stats = useMemo(() => {
+    const counts: Record<ProductStatusTab, number> = {
+      all: products.length,
+      active: 0,
+      low_stock: 0,
+      out_of_stock: 0,
+      draft: 0,
+      untracked: 0,
+    };
+    for (const product of products) {
+      counts[deriveProductStatus(product)] += 1;
+    }
+    return {
+      ...counts,
+      activePct:
+        products.length > 0
+          ? Math.round((counts.active / products.length) * 100)
+          : 0,
+    };
+  }, [products]);
+
+  const filteredProducts = useMemo(() => {
+    const terms = [globalSearch, productSearch]
+      .map((term) => term.trim().toLowerCase())
+      .filter(Boolean);
+
+    const filtered = products.filter((product) => {
+      const status = deriveProductStatus(product);
+      if (statusTab !== "all" && status !== statusTab) return false;
+      if (
+        categoryFilter !== "all" &&
+        product.category?.toLowerCase() !== categoryFilter.toLowerCase()
+      ) {
+        return false;
+      }
+
+      const searchableValues = [
+        getProductTitle(product).toLowerCase(),
+        product.brand.toLowerCase(),
+        getSkuLabel(product).toLowerCase(),
+        (product.category || "").toLowerCase(),
+      ];
+      return terms.every((term) =>
+        searchableValues.some((value) => value.includes(term)),
+      );
+    });
+
+    return filtered.sort((a, b) => {
+      if (sortOrder === "price_high") return b.price - a.price;
+      if (sortOrder === "price_low") return a.price - b.price;
+      if (sortOrder === "sales") return b.sales_count - a.sales_count;
+      return (
+        new Date(b.created_at || 0).getTime() -
+        new Date(a.created_at || 0).getTime()
+      );
+    });
+  }, [
+    products,
+    globalSearch,
+    productSearch,
+    statusTab,
+    categoryFilter,
+    sortOrder,
+  ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedProducts = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredProducts.slice(start, start + pageSize);
+  }, [filteredProducts, safePage, pageSize]);
+  const allVisibleSelected =
+    paginatedProducts.length > 0 &&
+    paginatedProducts.every((product) => selectedIds.includes(product.id));
+  const startIndex =
+    filteredProducts.length === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const endIndex = Math.min(safePage * pageSize, filteredProducts.length);
+
+  const productTabs: { key: ProductStatusTab; label: string; count: number }[] = [
+    { key: "all", label: "All", count: stats.all },
+    { key: "active", label: "Active", count: stats.active },
+    { key: "low_stock", label: "Low stock", count: stats.low_stock },
+    { key: "out_of_stock", label: "Out of stock", count: stats.out_of_stock },
+    { key: "draft", label: "Draft", count: stats.draft },
+    { key: "untracked", label: "Stock not set", count: stats.untracked },
+  ];
+
+  const toggleSelectAll = () => {
+    if (allVisibleSelected) {
+      setSelectedIds((previous) =>
+        previous.filter(
+          (id) => !paginatedProducts.some((product) => product.id === id),
+        ),
+      );
+    } else {
+      setSelectedIds((previous) =>
+        Array.from(
+          new Set([...previous, ...paginatedProducts.map((product) => product.id)]),
+        ),
+      );
+    }
+  };
+
+  const toggleSelectOne = (id: number) => {
+    setSelectedIds((previous) =>
+      previous.includes(id)
+        ? previous.filter((selectedId) => selectedId !== id)
+        : [...previous, id],
+    );
+  };
+
+  const openProductEditor = (product: AdminProduct) => {
+    setEditingProduct(product);
+    setEditFormData({
+      brand: product.brand,
+      name: product.name,
+      sku: product.sku ?? "",
+      stock: product.stock === null ? "" : String(product.stock),
+      status: product.status,
+      price: String(product.price),
+      old_price:
+        product.old_price === null ? "" : String(product.old_price),
+      description: product.description ?? "",
+      category: product.category ?? "",
+    });
+    setMessage("");
+  };
+
+  const handleExportCsv = () => {
+    const quote = (value: string | number) =>
+      `"${String(value).replace(/"/g, '""')}"`;
+    const rows = filteredProducts.map((product) => [
+      getSkuLabel(product),
+      getProductTitle(product),
+      product.category || "",
+      product.price.toFixed(2),
+      product.stock === null ? "Not tracked" : product.stock,
+      deriveProductStatus(product),
+      product.sales_count,
+    ]);
+    const csv = [
+      ["SKU", "Product", "Category", "Price", "Stock", "Status", "Sales"]
+        .map(quote)
+        .join(","),
+      ...rows.map((row) => row.map(quote).join(",")),
+    ].join("\r\n");
+    const url = URL.createObjectURL(
+      new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "beautys-products.csv";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+
+  const renderStockCell = (product: AdminProduct) => {
+    if (product.stock === null) {
+      return <span className="text-[11px] text-slate-400">Not tracked</span>;
+    }
+    const stock = product.stock;
+    const percentage = Math.min(100, Math.round((stock / 120) * 100));
+    const color =
+      stock === 0
+        ? "bg-rose-500"
+        : stock <= 15
+          ? "bg-amber-400"
+          : "bg-emerald-500";
+    return (
+      <div className="w-32 space-y-1">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+          <div
+            style={{ width: `${stock === 0 ? 12 : Math.max(14, percentage)}%` }}
+            className={`h-full rounded-full ${color}`}
+          />
+        </div>
+        <p className="text-[11px] text-slate-400">{stock} in stock</p>
+      </div>
+    );
+  };
+
+  const renderStatusPill = (product: AdminProduct) => {
+    const status = deriveProductStatus(product);
+    const appearance: Record<ProductStatusTab, { label: string; classes: string }> = {
+      all: { label: "All", classes: "" },
+      active: {
+        label: "Active",
+        classes: "bg-emerald-50 text-emerald-700 border-emerald-200/80",
+      },
+      low_stock: {
+        label: "Low stock",
+        classes: "bg-amber-50 text-amber-700 border-amber-200/80",
+      },
+      out_of_stock: {
+        label: "Out of stock",
+        classes: "bg-rose-50 text-rose-700 border-rose-200/80",
+      },
+      draft: {
+        label: "Draft",
+        classes: "bg-slate-100 text-slate-600 border-slate-200",
+      },
+      untracked: {
+        label: "Stock not set",
+        classes: "bg-blue-50 text-blue-700 border-blue-200/80",
+      },
+    };
+    const badge = appearance[status];
+    return (
+      <span
+        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${badge.classes}`}
+      >
+        <span className="h-1.5 w-1.5 rounded-full bg-current" />
+        {badge.label}
+      </span>
+    );
   };
 
   if (loading) {
@@ -470,6 +779,87 @@ export default function AdminPage() {
         </div>
       )}
 
+      {activeTab === "products" && (
+        <>
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-slate-500">
+              Inventory overview · {adminEmail}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                disabled={filteredProducts.length === 0}
+                className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                ↓ Export CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMessage("");
+                  setActiveTab("add");
+                }}
+                className="rounded-lg bg-[#111827] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+              >
+                + Add product
+              </button>
+              <button
+                type="button"
+                onClick={() => setRefreshKey((key) => key + 1)}
+                disabled={loading}
+                className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                {loading ? "Loading..." : "Refresh"}
+              </button>
+            </div>
+          </div>
+
+          <section className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-xl border border-slate-200/80 bg-white p-5">
+              <p className="text-xs font-medium text-slate-500">Total products</p>
+              <p className="mt-2 text-2xl font-bold text-slate-900">
+                {loading ? "..." : stats.all}
+              </p>
+              <p className="mt-2 text-[11px] font-semibold text-slate-400">
+                Beautys.ma catalog
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-white p-5">
+              <p className="text-xs font-medium text-slate-500">Active products</p>
+              <p className="mt-2 text-2xl font-bold text-slate-900">
+                {loading ? "..." : stats.active}
+              </p>
+              <p className="mt-2 text-[11px] font-semibold text-emerald-600">
+                {stats.activePct}% of catalog
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-white p-5">
+              <p className="text-xs font-medium text-slate-500">Low stock</p>
+              <p className="mt-2 text-2xl font-bold text-slate-900">
+                {loading ? "..." : stats.low_stock}
+              </p>
+              <p className="mt-2 text-[11px] font-semibold text-amber-600">
+                Needs reorder
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200/80 bg-white p-5">
+              <p className="text-xs font-medium text-slate-500">
+                Out of stock / not tracked
+              </p>
+              <p className="mt-2 text-2xl font-bold text-slate-900">
+                {loading
+                  ? "..."
+                  : stats.out_of_stock + stats.untracked}
+              </p>
+              <p className="mt-2 text-[11px] font-semibold text-rose-500">
+                {stats.out_of_stock} out · {stats.untracked} not set
+              </p>
+            </div>
+          </section>
+        </>
+      )}
+
       {activeTab === "bestsellers" && (
         <section className="mb-8 rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
           <h2 className="mb-2 text-xl font-bold text-gray-800">اختيار عطور عرض BEAUTY5</h2>
@@ -514,13 +904,30 @@ export default function AdminPage() {
       {activeTab === "products" && (
         <section className="space-y-5">
           {editingProduct && editFormData && (
-            <form
-              onSubmit={handleUpdateProduct}
-              className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm"
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) {
+                  setEditingProduct(null);
+                  setEditFormData(null);
+                }
+              }}
             >
-              <h2 className="mb-5 text-xl font-bold text-gray-800">
-                تعديل المنتج: {editingProduct.name}
+              <form
+                onSubmit={handleUpdateProduct}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="edit-product-title"
+                className="max-h-[90vh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+              >
+              <h2 id="edit-product-title" className="mb-5 text-xl font-bold text-gray-800">
+                Edit product: {editingProduct.name}
               </h2>
+              {message && (
+                <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                  {message}
+                </p>
+              )}
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="text-sm font-medium text-gray-700">
                   الماركة
@@ -545,6 +952,50 @@ export default function AdminPage() {
                     }
                     className="mt-1 w-full rounded-lg border px-4 py-2"
                   />
+                </label>
+                <label className="text-sm font-medium text-gray-700">
+                  SKU
+                  <input
+                    maxLength={100}
+                    value={editFormData.sku}
+                    onChange={(event) =>
+                      setEditFormData({ ...editFormData, sku: event.target.value })
+                    }
+                    className="mt-1 w-full rounded-lg border px-4 py-2"
+                    placeholder="Optional unique code"
+                  />
+                </label>
+                <label className="text-sm font-medium text-gray-700">
+                  المخزون
+                  <input
+                    min="0"
+                    step="1"
+                    type="number"
+                    value={editFormData.stock}
+                    onChange={(event) =>
+                      setEditFormData({ ...editFormData, stock: event.target.value })
+                    }
+                    className="mt-1 w-full rounded-lg border px-4 py-2"
+                    placeholder="اتركه فارغاً إذا لم يُحدّد"
+                  />
+                </label>
+                <label className="text-sm font-medium text-gray-700">
+                  الحالة
+                  <select
+                    value={editFormData.status}
+                    onChange={(event) =>
+                      setEditFormData({
+                        ...editFormData,
+                        status: event.target.value as ProductStatus,
+                      })
+                    }
+                    className="mt-1 w-full rounded-lg border bg-white px-4 py-2"
+                  >
+                    <option value="active">Active</option>
+                    <option value="low_stock">Low stock</option>
+                    <option value="out_of_stock">Out of stock</option>
+                    <option value="draft">Draft</option>
+                  </select>
                 </label>
                 <label className="text-sm font-medium text-gray-700">
                   السعر (DH)
@@ -628,93 +1079,325 @@ export default function AdminPage() {
                 </button>
               </div>
             </form>
+            </div>
           )}
 
-          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-            <div className="border-b border-gray-100 p-5">
-              <h2 className="text-xl font-bold text-gray-800">
-                المنتجات ({products.length})
+          <section className="space-y-4 rounded-xl border border-slate-200/80 bg-white p-4 sm:p-5">
+            <div className="flex flex-wrap items-center gap-2">
+              {productTabs.map((tab) => {
+                const isActive = statusTab === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => {
+                      setStatusTab(tab.key);
+                      setCurrentPage(1);
+                    }}
+                    className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                      isActive
+                        ? "bg-[#111827] text-white"
+                        : "text-slate-600 hover:bg-slate-100"
+                    }`}
+                  >
+                    {tab.label}
+                    <span
+                      className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                        isActive
+                          ? "bg-white/15 text-white"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex w-full max-w-sm items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                <span aria-hidden="true" className="text-xs text-slate-400">
+                  🔍
+                </span>
+                <input
+                  type="search"
+                  value={productSearch}
+                  onChange={(event) => {
+                    setProductSearch(event.target.value);
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Search name or SKU"
+                  aria-label="Search products by name or SKU"
+                  className="w-full bg-transparent text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <select
+                  value={categoryFilter}
+                  onChange={(event) => {
+                    setCategoryFilter(event.target.value);
+                    setCurrentPage(1);
+                  }}
+                  aria-label="Filter products by category"
+                  className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700"
+                >
+                  <option value="all">All categories</option>
+                  {categoriesList.map((category) => (
+                    <option key={category} value={category}>
+                      {category}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={sortOrder}
+                  onChange={(event) => {
+                    setSortOrder(event.target.value as SortOrder);
+                    setCurrentPage(1);
+                  }}
+                  aria-label="Sort products"
+                  className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700"
+                >
+                  <option value="newest">Newest first</option>
+                  <option value="price_high">Price: High to low</option>
+                  <option value="price_low">Price: Low to high</option>
+                  <option value="sales">Best selling</option>
+                </select>
+                <input
+                  type="search"
+                  value={globalSearch}
+                  onChange={(event) => {
+                    setGlobalSearch(event.target.value);
+                    setCurrentPage(1);
+                  }}
+                  placeholder="Search all products"
+                  aria-label="Search all product fields"
+                  className="h-9 w-44 rounded-lg border border-slate-200 px-3 text-xs"
+                />
+              </div>
+            </div>
+          </section>
+
+          <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white shadow-sm">
+            <div className="border-b border-slate-100 p-5">
+              <h2 className="text-sm font-bold text-slate-900">
+                Products ({filteredProducts.length})
               </h2>
             </div>
-            {products.length === 0 ? (
-              <p className="p-6 text-sm text-gray-500">لا توجد منتجات حالياً.</p>
-            ) : (
-              <ul className="divide-y divide-gray-100">
-                {products.map((product) => {
-                  const image = product.images?.[0] || product.image_url;
-                  return (
-                    <li
-                      key={product.id}
-                      className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center"
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[1050px] border-collapse text-left">
+                <thead>
+                  <tr className="border-b border-slate-200/70 bg-slate-50/90 text-[11px] font-semibold text-slate-500">
+                    <th className="w-10 py-3 pl-4 pr-2">
+                      <input
+                        type="checkbox"
+                        checked={allVisibleSelected}
+                        onChange={toggleSelectAll}
+                        aria-label="Select all visible products"
+                        className="cursor-pointer rounded border-slate-300"
+                      />
+                    </th>
+                    <th className="px-3 py-3">Product</th>
+                    <th className="px-3 py-3">Category</th>
+                    <th className="px-3 py-3">Price</th>
+                    <th className="px-3 py-3">Stock</th>
+                    <th className="px-3 py-3">Status</th>
+                    <th className="px-3 py-3">Sales</th>
+                    <th className="py-3 pl-2 pr-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-xs">
+                  {loading ? (
+                    <tr>
+                      <td colSpan={8} className="py-10 text-center text-slate-500">
+                        Loading products...
+                      </td>
+                    </tr>
+                  ) : paginatedProducts.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} className="py-10 text-center text-slate-500">
+                        No products found matching your filters.
+                      </td>
+                    </tr>
+                  ) : (
+                    paginatedProducts.map((product) => {
+                      const image = getFirstImage(product);
+                      return (
+                        <tr
+                          key={product.id}
+                          className="transition-colors hover:bg-slate-50/70"
+                        >
+                          <td className="py-3.5 pl-4 pr-2">
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.includes(product.id)}
+                              onChange={() => toggleSelectOne(product.id)}
+                              aria-label={`Select product ${product.name}`}
+                              className="cursor-pointer rounded border-slate-300"
+                            />
+                          </td>
+                          <td className="px-3 py-3.5">
+                            <div className="flex items-center gap-3">
+                              <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+                                {image ? (
+                                  <Image
+                                    src={image}
+                                    alt={product.name}
+                                    fill
+                                    sizes="40px"
+                                    className="object-cover"
+                                    unoptimized
+                                  />
+                                ) : (
+                                  <span className="text-[10px] font-bold text-slate-600">
+                                    {product.name.slice(0, 2).toUpperCase()}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="min-w-0">
+                                <button
+                                  type="button"
+                                  onClick={() => openProductEditor(product)}
+                                  className="block max-w-[240px] cursor-pointer truncate text-left font-semibold text-indigo-600 hover:underline"
+                                >
+                                  {getProductTitle(product)}
+                                </button>
+                                <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                                  {getSkuLabel(product)}
+                                </p>
+                              </div>
+                            </div>
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-3.5 text-slate-700">
+                            {product.category || "—"}
+                          </td>
+                          <td className="whitespace-nowrap px-3 py-3.5 font-bold text-slate-900">
+                            {product.price.toFixed(2)} DH
+                          </td>
+                          <td className="px-3 py-3.5 whitespace-nowrap">
+                            {renderStockCell(product)}
+                          </td>
+                          <td className="px-3 py-3.5 whitespace-nowrap">
+                            {renderStatusPill(product)}
+                          </td>
+                          <td className="px-3 py-3.5 whitespace-nowrap font-medium text-slate-700">
+                            {product.sales_count}
+                          </td>
+                          <td className="py-3.5 pl-2 pr-4 text-right">
+                            <div className="inline-flex gap-2">
+                              <button
+                                type="button"
+                                onClick={() => openProductEditor(product)}
+                                className="rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
+                              >
+                                Edit
+                              </button>
+                              <button
+                                type="button"
+                                disabled={deletingProductId === product.id}
+                                onClick={() => void handleDeleteProduct(product)}
+                                className="rounded-md border border-rose-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50"
+                              >
+                                {deletingProductId === product.id
+                                  ? "Deleting..."
+                                  : "Delete"}
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 text-xs text-slate-500">
+              <p>
+                Showing {startIndex} to {endIndex} of {filteredProducts.length}{" "}
+                products
+              </p>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={safePage <= 1}
+                  onClick={() => setCurrentPage((page) => Math.max(1, page - 1))}
+                  aria-label="Previous page"
+                  className="h-8 w-8 rounded-lg border border-slate-200 bg-white text-slate-700 disabled:opacity-40"
+                >
+                  ‹
+                </button>
+                {Array.from({ length: totalPages }, (_, index) => index + 1).map(
+                  (page) => (
+                    <button
+                      key={page}
+                      type="button"
+                      onClick={() => setCurrentPage(page)}
+                      aria-current={safePage === page ? "page" : undefined}
+                      className={`h-8 w-8 rounded-lg text-xs font-bold ${
+                        safePage === page
+                          ? "bg-[#111827] text-white"
+                          : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                      }`}
                     >
-                      {image ? (
-                        <div className="relative h-20 w-20 flex-none overflow-hidden rounded-lg border bg-gray-50">
-                          <Image
-                            src={image}
-                            alt={product.name}
-                            fill
-                            sizes="80px"
-                            className="object-contain"
-                            unoptimized
-                          />
-                        </div>
-                      ) : (
-                        <div className="flex h-20 w-20 flex-none items-center justify-center rounded-lg border bg-gray-50 text-xs text-gray-400">
-                          بلا صورة
-                        </div>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <h3 className="truncate font-semibold text-gray-900">
-                          {product.name}
-                        </h3>
-                        <p className="text-sm text-gray-500">
-                          {product.brand} · {product.category || "Sans catégorie"} ·{" "}
-                          {product.price} DH
-                        </p>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingProduct(product);
-                            setEditFormData({
-                              brand: product.brand,
-                              name: product.name,
-                              price: String(product.price),
-                              old_price:
-                                product.old_price === null
-                                  ? ""
-                                  : String(product.old_price),
-                              description: product.description ?? "",
-                              category: product.category ?? "",
-                            });
-                            setMessage("");
-                          }}
-                          className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
-                        >
-                          تعديل
-                        </button>
-                        <button
-                          type="button"
-                          disabled={deletingProductId === product.id}
-                          onClick={() => void handleDeleteProduct(product)}
-                          className="rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
-                        >
-                          {deletingProductId === product.id ? "جارٍ الحذف..." : "حذف"}
-                        </button>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+                      {page}
+                    </button>
+                  ),
+                )}
+                <button
+                  type="button"
+                  disabled={safePage >= totalPages}
+                  onClick={() =>
+                    setCurrentPage((page) => Math.min(totalPages, page + 1))
+                  }
+                  aria-label="Next page"
+                  className="h-8 w-8 rounded-lg border border-slate-200 bg-white text-slate-700 disabled:opacity-40"
+                >
+                  ›
+                </button>
+              </div>
+            </div>
           </div>
         </section>
       )}
 
       {activeTab === "add" && (
-        <section className="rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
-          <h2 className="mb-6 text-xl font-bold text-gray-800">إضافة منتج جديد</h2>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget && !isSubmitting) {
+              setActiveTab("products");
+              clearSelectedImages();
+            }
+          }}
+        >
+        <section
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-product-title"
+          className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+        >
+          <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-3">
+            <h2 id="add-product-title" className="text-xl font-bold text-gray-800">
+              Add new product
+            </h2>
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab("products");
+                clearSelectedImages();
+              }}
+              disabled={isSubmitting}
+              aria-label="Close add product form"
+              className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-200 disabled:opacity-50"
+            >
+              ✕
+            </button>
+          </div>
+          {message && (
+            <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+              {message}
+            </p>
+          )}
           <form onSubmit={handleAddProduct} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <label className="text-sm font-medium text-gray-700">
@@ -741,6 +1424,37 @@ export default function AdminPage() {
                   }
                   className="mt-1 w-full rounded-lg border px-4 py-2"
                   placeholder="Huile d'Argan"
+                />
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="text-sm font-medium text-gray-700">
+                SKU (optional)
+                <input
+                  type="text"
+                  maxLength={100}
+                  value={formData.sku}
+                  onChange={(event) =>
+                    setFormData({ ...formData, sku: event.target.value })
+                  }
+                  className="mt-1 w-full rounded-lg border px-4 py-2 font-mono"
+                  placeholder="SV-1024"
+                />
+              </label>
+              <label className="text-sm font-medium text-gray-700">
+                Stock quantity
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
+                  value={formData.stock}
+                  onChange={(event) =>
+                    setFormData({ ...formData, stock: event.target.value })
+                  }
+                  className="mt-1 w-full rounded-lg border px-4 py-2"
+                  placeholder="25"
                 />
               </label>
             </div>
@@ -884,15 +1598,29 @@ export default function AdminPage() {
               />
             </label>
 
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full rounded-lg bg-pink-600 py-3 font-bold text-white transition hover:bg-pink-700 disabled:opacity-50"
-            >
-              {isSubmitting ? "جارٍ الإضافة..." : "إضافة المنتج"}
-            </button>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("products");
+                  clearSelectedImages();
+                }}
+                disabled={isSubmitting}
+                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="rounded-lg bg-[#111827] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+              >
+                {isSubmitting ? "Saving..." : "Save product"}
+              </button>
+            </div>
           </form>
         </section>
+        </div>
       )}
     </AdminPageShell>
   );
