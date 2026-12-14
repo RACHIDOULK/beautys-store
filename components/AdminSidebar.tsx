@@ -1,9 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { usePathname } from "next/navigation";
 
 type NavItem = {
   label: string;
@@ -35,30 +33,21 @@ const MARKETING_ITEMS: NavItem[] = [
   { label: "Email Marketing", href: "/admin/email-marketing" },
 ];
 
+const TEAM_ITEMS: NavItem[] = [
+  { label: "Team Members", href: "/admin/team-members" },
+  { label: "Roles & Permissions", href: "/admin/roles-permissions" },
+  { label: "Activity Logs", href: "/admin/activity-logs" },
+];
+
+const SYSTEM_ITEMS: NavItem[] = [
+  { label: "Settings", href: "/admin/settings" },
+  { label: "Integrations", href: "/admin/integrations" },
+  { label: "Notifications", href: "/admin/notifications" },
+  { label: "Help & Support", href: "/admin/help-support" },
+];
+
 export default function AdminSidebar() {
   const pathname = usePathname();
-  const router = useRouter();
-  const [logoutError, setLogoutError] = useState("");
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-
-  const handleLogout = async () => {
-    setLogoutError("");
-    setIsLoggingOut(true);
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) {
-        setLogoutError(error.message);
-        return;
-      }
-      router.push("/");
-    } catch (error) {
-      setLogoutError(
-        error instanceof Error ? error.message : "La déconnexion a échoué.",
-      );
-    } finally {
-      setIsLoggingOut(false);
-    }
-  };
 
   const renderGroup = (title: string, items: NavItem[]) => (
     <div className="space-y-1.5">
@@ -110,6 +99,8 @@ export default function AdminSidebar() {
         {renderGroup("General", GENERAL_ITEMS)}
         {renderGroup("Operations", OPERATIONS_ITEMS)}
         {renderGroup("Marketing", MARKETING_ITEMS)}
+        {renderGroup("Team", TEAM_ITEMS)}
+        {renderGroup("System", SYSTEM_ITEMS)}
       </div>
 
       <div className="mt-6 space-y-3 border-t border-slate-800/80 pt-6">
@@ -132,20 +123,18 @@ export default function AdminSidebar() {
             </span>
           </span>
         </Link>
-        <button
-          type="button"
-          onClick={() => void handleLogout()}
-          disabled={isLoggingOut}
-          className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium text-slate-400 transition-colors hover:bg-slate-900 hover:text-white"
+        <Link
+          href="/admin/logout"
+          aria-current={pathname === "/admin/logout" ? "page" : undefined}
+          className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors ${
+            pathname === "/admin/logout"
+              ? "bg-[#232638] text-white"
+              : "text-slate-400 hover:bg-slate-900 hover:text-white"
+          }`}
         >
           <span aria-hidden="true">↪</span>
-          <span>{isLoggingOut ? "Logging out..." : "Logout"}</span>
-        </button>
-        {logoutError && (
-          <p role="alert" className="px-3 text-xs text-red-300">
-            {logoutError}
-          </p>
-        )}
+          <span>Logout</span>
+        </Link>
       </div>
     </aside>
   );
