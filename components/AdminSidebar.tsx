@@ -9,6 +9,7 @@ type NavItem = {
 };
 
 const GENERAL_ITEMS: NavItem[] = [
+  { label: "Dashboard", href: "/admin" },
   { label: "Orders", href: "/admin/orders" },
   { label: "Products", href: "/admin/products" },
   { label: "Categories", href: "/admin/categories" },
