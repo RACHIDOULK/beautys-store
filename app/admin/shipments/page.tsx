@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import AdminSidebar from "@/components/AdminSidebar";
+import AdminLiveDeliveryButton from "@/components/AdminLiveDeliveryButton";
 
 interface OrderShipmentRecord {
   id: string;
@@ -77,6 +78,11 @@ export default function AdminShipmentsPage() {
     useState<ShipmentRow["status"]>("in_transit");
   const [editCarrier, setEditCarrier] = useState<string>("Amana Express");
   const [editTracking, setEditTracking] = useState<string>("");
+
+  const shippedOrderIds = useMemo(
+    () => shipments.filter((shipment) => shipment.status === "in_transit").map((shipment) => shipment.orderId),
+    [shipments],
+  );
 
   useEffect(() => {
     async function loadShipments() {
@@ -349,14 +355,17 @@ export default function AdminShipmentsPage() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer self-start sm:self-auto"
-            >
-              <span>↓</span>
-              <span>Export CSV</span>
-            </button>
+            <div className="flex flex-col items-stretch gap-2 self-start sm:items-end sm:self-auto">
+              <AdminLiveDeliveryButton orderIds={shippedOrderIds} />
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                <span>↓</span>
+                <span>Export CSV</span>
+              </button>
+            </div>
           </div>
 
           {/* 4 بطاقات إحصائيات علوية كما في الصورة */}

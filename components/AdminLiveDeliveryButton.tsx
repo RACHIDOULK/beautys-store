@@ -178,6 +178,48 @@ export default function AdminLiveDeliveryButton({
     );
   }
 
+  async function stopSharingAndClearLocation() {
+    const token = tokenRef.current;
+    stopWatching();
+    if (pendingRequestRef.current) {
+      await pendingRequestRef.current;
+    }
+
+    if (!token || orderIdsRef.current.length === 0) {
+      setStatusText("تم إيقاف المشاركة. لم تكن هناك إحداثيات محفوظة.");
+      return;
+    }
+
+    try {
+      const response = await fetch("/api/admin/orders/location", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          orderIds: orderIdsRef.current,
+          courierLat: null,
+          courierLng: null,
+        }),
+      });
+      const result = (await response.json()) as LocationResponse;
+      if (!response.ok) {
+        throw new Error(
+          result.error ?? "تعذر مسح إحداثيات الموقع.",
+        );
+      }
+      setStatusText("تم إيقاف مشاركة الموقع ومسح الإحداثيات.");
+    } catch (error) {
+      console.error("Could not clear live delivery locations:", error);
+      setStatusText(
+        error instanceof Error
+          ? error.message
+          : "تعذر مسح إحداثيات الموقع.",
+      );
+    }
+  }
+
   useEffect(() => {
     return () => {
       if (watchIdRef.current !== null) {
@@ -208,6 +250,15 @@ export default function AdminLiveDeliveryButton({
             ? "جاري تفعيل مشاركة الموقع..."
             : "تفعيل مشاركة موقعي للتوصيل"}
       </button>
+      {isSharing && (
+        <button
+          type="button"
+          onClick={() => void stopSharingAndClearLocation()}
+          className="mr-2 rounded border border-gray-300 bg-white px-3 py-2 text-sm font-semibold text-gray-900 hover:bg-gray-100"
+        >
+          إيقاف ومسح الإحداثيات
+        </button>
+      )}
       {statusText && (
         <p role="status" className="text-xs text-gray-700">
           {statusText}
