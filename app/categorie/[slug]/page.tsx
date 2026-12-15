@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import CategoryCatalogClient from "@/components/CategoryCatalogClient";
 import type { Product } from "@/components/ProductCard";
 import { getBrandOptions } from "@/lib/brand-utils";
+import { getProductCategoryValues } from "@/lib/product-categories";
 import { supabase } from "@/lib/supabase";
 
 type CategoryName = "Soin" | "Maquillage" | "Cheveux" | "Parfums";
@@ -28,7 +29,7 @@ async function getCategoryProducts(
   const { data, error } = await supabase
     .from("products")
     .select("*")
-    .eq("category", category)
+    .in("category", getProductCategoryValues(category))
     .order("id", { ascending: false })
     .returns<Product[]>();
 

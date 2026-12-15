@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { isPerfumeCategory } from "@/lib/product-categories";
 import { errorResponse } from "@/lib/admin-server";
 import { parseCoordinates } from "@/lib/order-tracking-geo";
 
@@ -199,7 +200,7 @@ export async function POST(request: Request) {
       quantity: line.quantity,
       unit_price: price,
     });
-    if (product.category === "Parfums" && product.is_bestseller) {
+    if (isPerfumeCategory(product.category) && product.is_bestseller) {
       eligibleSubtotalCents += lineTotalCents;
     }
   }

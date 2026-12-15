@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { authorizeAdmin, errorResponse } from "@/lib/admin-server";
+import { isPerfumeCategory, isProductCategory } from "@/lib/product-categories";
 
 type ProductFields = {
   brand: string;
@@ -11,7 +12,7 @@ type ProductFields = {
   old_price: number | null;
   rating: number;
   description: string;
-  category: "Parfums" | "Maquillage" | "Soin" | "Cheveux";
+  category: string;
   is_bestseller: boolean;
 };
 
@@ -113,12 +114,9 @@ function parseProductFields(input: unknown): ProductFields | null {
     rating > 5 ||
     typeof description !== "string" ||
     description.length > 10000 ||
-    (category !== "Parfums" &&
-      category !== "Maquillage" &&
-      category !== "Soin" &&
-      category !== "Cheveux") ||
+    !isProductCategory(category) ||
     (is_bestseller !== undefined && typeof is_bestseller !== "boolean") ||
-    (is_bestseller === true && category !== "Parfums")
+    (is_bestseller === true && !isPerfumeCategory(category))
   ) {
     return null;
   }
@@ -478,7 +476,7 @@ export async function PATCH(request: Request) {
     }
 
     const isBestseller =
-      fields.category === "Parfums" &&
+      isPerfumeCategory(fields.category) &&
       (typeof body.is_bestseller === "boolean"
         ? body.is_bestseller
         : existingProduct.is_bestseller === true);
@@ -523,7 +521,7 @@ export async function PATCH(request: Request) {
   if (!product) {
     return errorResponse("المنتج غير موجود.", 404);
   }
-  if (body.is_bestseller && product.category !== "Parfums") {
+  if (body.is_bestseller && !isPerfumeCategory(product.category)) {
     return errorResponse("يمكن اختيار منتجات قسم Parfums فقط لهذا العرض.", 400);
   }
 

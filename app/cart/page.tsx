@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
+import { isPerfumeCategory } from "@/lib/product-categories";
 import { Trash2, ArrowRight, ShieldCheck, Truck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
@@ -25,7 +26,7 @@ export default function CartPage() {
   const router = useRouter();
   const eligibleSubtotal = cart.reduce(
     (total, item) =>
-      item.category === "Parfums" && item.is_bestseller
+      isPerfumeCategory(item.category) && item.is_bestseller
         ? total + item.price * item.quantity
         : total,
     0,

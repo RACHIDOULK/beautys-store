@@ -5,6 +5,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import AdminPageShell from "@/components/AdminPageShell";
+import {
+  isPerfumeCategory,
+  PRODUCT_CATEGORY_GROUPS,
+} from "@/lib/product-categories";
 
 type AdminApiResponse = {
   email?: string;
@@ -96,6 +100,20 @@ function getSkuLabel(product: AdminProduct): string {
   return `SKU ${categoryPrefix}-${String(product.id).padStart(4, "0")}`;
 }
 
+function getFrenchProductError(message?: string): string {
+  const normalized = message?.toLowerCase() ?? "";
+  if (normalized.includes("sku") || normalized.includes("رمز")) {
+    return "Cette référence SKU est déjà utilisée ou invalide.";
+  }
+  if (normalized.includes("image") || normalized.includes("صورة")) {
+    return "Vérifiez les images sélectionnées et réessayez.";
+  }
+  if (normalized.includes("parfum") || normalized.includes("عطور")) {
+    return "L’offre BEAUTY5 est réservée aux catégories de parfums.";
+  }
+  return "Impossible d’ajouter le produit. Vérifiez les informations puis réessayez.";
+}
+
 export default function AdminPage() {
   const [adminEmail, setAdminEmail] = useState("");
   const [loading, setLoading] = useState(true);
@@ -122,6 +140,7 @@ export default function AdminPage() {
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const imagePreviewsRef = useRef<string[]>([]);
+  const productImagesInputRef = useRef<HTMLInputElement>(null);
   const pageSize = 10;
 
   useEffect(
@@ -212,7 +231,7 @@ export default function AdminPage() {
 
     const stock = Number(formData.stock);
     if (!Number.isSafeInteger(stock) || stock < 0) {
-      setMessage("أدخل كمية مخزون صحيحة (صفر أو أكثر).");
+      setMessage("Saisissez une quantité en stock valide, égale ou supérieure à zéro.");
       return;
     }
 
@@ -225,11 +244,11 @@ export default function AdminPage() {
       selectedImages.some((image) => image.size > 3 * 1024 * 1024) ||
       totalImageSize > 4 * 1024 * 1024
     ) {
-      setMessage("اختر حتى 8 صور، بحد أقصى 3 ميغابايت للصورة و4 ميغابايت إجمالاً.");
+      setMessage("Sélectionnez jusqu’à 8 images, de 3 Mo maximum chacune et 4 Mo au total.");
       return;
     }
     if (selectedImages.length === 0 && !formData.image_url.trim()) {
-      setMessage("أضف رابط صورة أو اختر صورة واحدة على الأقل.");
+      setMessage("Ajoutez une URL ou sélectionnez au moins une image.");
       return;
     }
 
@@ -278,11 +297,11 @@ export default function AdminPage() {
         return;
       }
       if (!response.ok) {
-        setMessage(result.error ?? "تعذر إضافة المنتج.");
+        setMessage(getFrenchProductError(result.error));
         return;
       }
 
-      setMessage(result.message ?? "تم إضافة المنتج بنجاح.");
+      setMessage(result.message ?? "Le produit a été ajouté.");
       const addedProduct = result.product;
       if (addedProduct) {
         setProducts((currentProducts) => [...currentProducts, addedProduct]);
@@ -291,7 +310,7 @@ export default function AdminPage() {
       clearSelectedImages();
       setActiveTab("products");
     } catch {
-      setMessage("تعذر الاتصال بخادم الإدارة.");
+      setMessage("Impossible de joindre le serveur d’administration.");
     } finally {
       setIsSubmitting(false);
     }
@@ -770,7 +789,9 @@ export default function AdminPage() {
         <div
           role="status"
           className={`mb-6 rounded-lg p-3 text-sm ${
-            message.includes("بنجاح") || message.includes("تم تحديث")
+            message.includes("بنجاح") ||
+            message.includes("تم تحديث") ||
+            message.includes("Le produit a été ajouté")
               ? "bg-green-50 text-green-700"
               : "bg-red-50 text-red-700"
           }`}
@@ -802,7 +823,7 @@ export default function AdminPage() {
                 }}
                 className="rounded-lg bg-[#111827] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
               >
-                + Add product
+                + Ajouter un produit
               </button>
               <button
                 type="button"
@@ -885,7 +906,7 @@ export default function AdminPage() {
                     type="checkbox"
                     checked={product.is_bestseller}
                     disabled={
-                      product.category !== "Parfums" ||
+                      !isPerfumeCategory(product.category) ||
                       updatingProductId === product.id
                     }
                     onChange={(event) =>
@@ -921,7 +942,7 @@ export default function AdminPage() {
                 className="max-h-[90vh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
               >
               <h2 id="edit-product-title" className="mb-5 text-xl font-bold text-gray-800">
-                Edit product: {editingProduct.name}
+                Modifier le produit : {editingProduct.name}
               </h2>
               {message && (
                 <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
@@ -930,7 +951,7 @@ export default function AdminPage() {
               )}
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="text-sm font-medium text-gray-700">
-                  الماركة
+                  Marque
                   <input
                     required
                     maxLength={200}
@@ -942,7 +963,7 @@ export default function AdminPage() {
                   />
                 </label>
                 <label className="text-sm font-medium text-gray-700">
-                  اسم المنتج
+                  Nom du produit
                   <input
                     required
                     maxLength={200}
@@ -954,7 +975,7 @@ export default function AdminPage() {
                   />
                 </label>
                 <label className="text-sm font-medium text-gray-700">
-                  SKU
+                  Référence SKU (facultative)
                   <input
                     maxLength={100}
                     value={editFormData.sku}
@@ -962,11 +983,11 @@ export default function AdminPage() {
                       setEditFormData({ ...editFormData, sku: event.target.value })
                     }
                     className="mt-1 w-full rounded-lg border px-4 py-2"
-                    placeholder="Optional unique code"
+                    placeholder="Code unique facultatif"
                   />
                 </label>
                 <label className="text-sm font-medium text-gray-700">
-                  المخزون
+                  Quantité en stock
                   <input
                     min="0"
                     step="1"
@@ -976,11 +997,11 @@ export default function AdminPage() {
                       setEditFormData({ ...editFormData, stock: event.target.value })
                     }
                     className="mt-1 w-full rounded-lg border px-4 py-2"
-                    placeholder="اتركه فارغاً إذا لم يُحدّد"
+                    placeholder="Laisser vide si non renseigné"
                   />
                 </label>
                 <label className="text-sm font-medium text-gray-700">
-                  الحالة
+                  Statut
                   <select
                     value={editFormData.status}
                     onChange={(event) =>
@@ -991,14 +1012,14 @@ export default function AdminPage() {
                     }
                     className="mt-1 w-full rounded-lg border bg-white px-4 py-2"
                   >
-                    <option value="active">Active</option>
-                    <option value="low_stock">Low stock</option>
-                    <option value="out_of_stock">Out of stock</option>
-                    <option value="draft">Draft</option>
+                    <option value="active">Actif</option>
+                    <option value="low_stock">Stock faible</option>
+                    <option value="out_of_stock">En rupture de stock</option>
+                    <option value="draft">Brouillon</option>
                   </select>
                 </label>
                 <label className="text-sm font-medium text-gray-700">
-                  السعر (DH)
+                  Prix (DH)
                   <input
                     required
                     min="0.01"
@@ -1012,7 +1033,7 @@ export default function AdminPage() {
                   />
                 </label>
                 <label className="text-sm font-medium text-gray-700">
-                  السعر القديم (DH)
+                  Ancien prix (DH)
                   <input
                     min="0.01"
                     step="0.01"
@@ -1025,7 +1046,7 @@ export default function AdminPage() {
                   />
                 </label>
                 <label className="text-sm font-medium text-gray-700 sm:col-span-2">
-                  القسم
+                  Catégorie
                   <select
                     required
                     value={editFormData.category}
@@ -1035,16 +1056,21 @@ export default function AdminPage() {
                     className="mt-1 w-full rounded-lg border bg-white px-4 py-2"
                   >
                     <option value="" disabled>
-                      اختر القسم
+                      Choisissez une catégorie
                     </option>
-                    <option value="Parfums">Parfums (عطور)</option>
-                    <option value="Maquillage">Maquillage (مكياج)</option>
-                    <option value="Soin">Soin (عناية بالبشرة)</option>
-                    <option value="Cheveux">Cheveux (عناية بالشعر)</option>
+                    {PRODUCT_CATEGORY_GROUPS.map((group) => (
+                      <optgroup key={group.label} label={group.label}>
+                        {group.options.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
                   </select>
                 </label>
                 <label className="text-sm font-medium text-gray-700 sm:col-span-2">
-                  الوصف
+                  Description
                   <textarea
                     rows={4}
                     maxLength={10000}
@@ -1065,7 +1091,7 @@ export default function AdminPage() {
                   disabled={isUpdatingProduct}
                   className="rounded-lg bg-pink-600 px-5 py-2 font-semibold text-white hover:bg-pink-700 disabled:opacity-50"
                 >
-                  {isUpdatingProduct ? "جارٍ الحفظ..." : "حفظ التعديلات"}
+                  {isUpdatingProduct ? "Enregistrement…" : "Enregistrer les modifications"}
                 </button>
                 <button
                   type="button"
@@ -1075,7 +1101,7 @@ export default function AdminPage() {
                   }}
                   className="rounded-lg border px-5 py-2 font-semibold text-gray-700 hover:bg-gray-50"
                 >
-                  إلغاء
+                  Annuler
                 </button>
               </div>
             </form>
@@ -1378,7 +1404,7 @@ export default function AdminPage() {
         >
           <div className="mb-6 flex items-center justify-between border-b border-slate-100 pb-3">
             <h2 id="add-product-title" className="text-xl font-bold text-gray-800">
-              Add new product
+              Ajouter un produit
             </h2>
             <button
               type="button"
@@ -1387,7 +1413,7 @@ export default function AdminPage() {
                 clearSelectedImages();
               }}
               disabled={isSubmitting}
-              aria-label="Close add product form"
+              aria-label="Fermer le formulaire d’ajout de produit"
               className="rounded-md bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-200 disabled:opacity-50"
             >
               ✕
@@ -1401,7 +1427,7 @@ export default function AdminPage() {
           <form onSubmit={handleAddProduct} className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <label className="text-sm font-medium text-gray-700">
-                الماركة (Brand)
+                Marque
                 <input
                   type="text"
                   required
@@ -1410,11 +1436,11 @@ export default function AdminPage() {
                     setFormData({ ...formData, brand: event.target.value })
                   }
                   className="mt-1 w-full rounded-lg border px-4 py-2"
-                  placeholder="Beautys Morocco"
+                  placeholder="Beautys Maroc"
                 />
               </label>
               <label className="text-sm font-medium text-gray-700">
-                اسم المنتج (Name)
+                Nom du produit
                 <input
                   type="text"
                   required
@@ -1423,14 +1449,14 @@ export default function AdminPage() {
                     setFormData({ ...formData, name: event.target.value })
                   }
                   className="mt-1 w-full rounded-lg border px-4 py-2"
-                  placeholder="Huile d'Argan"
+                  placeholder="Huile d’argan"
                 />
               </label>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <label className="text-sm font-medium text-gray-700">
-                SKU (optional)
+                Référence SKU (facultative)
                 <input
                   type="text"
                   maxLength={100}
@@ -1443,7 +1469,7 @@ export default function AdminPage() {
                 />
               </label>
               <label className="text-sm font-medium text-gray-700">
-                Stock quantity
+                Quantité en stock
                 <input
                   type="number"
                   min="0"
@@ -1461,7 +1487,7 @@ export default function AdminPage() {
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <label className="text-sm font-medium text-gray-700">
-                السعر (DH)
+                Prix (DH)
                 <input
                   type="number"
                   step="0.01"
@@ -1475,7 +1501,7 @@ export default function AdminPage() {
                 />
               </label>
               <label className="text-sm font-medium text-gray-700">
-                السعر القديم (DH)
+                Ancien prix (DH)
                 <input
                   type="number"
                   step="0.01"
@@ -1488,7 +1514,7 @@ export default function AdminPage() {
                 />
               </label>
               <label className="text-sm font-medium text-gray-700">
-                التقييم (1-5)
+                Note (1 à 5)
                 <input
                   type="number"
                   min="1"
@@ -1504,7 +1530,7 @@ export default function AdminPage() {
             </div>
 
             <label className="block text-sm font-medium text-gray-700">
-              القسم (Category)
+              Catégorie
               <select
                 value={formData.category}
                 onChange={(event) =>
@@ -1512,15 +1538,20 @@ export default function AdminPage() {
                     ...formData,
                     category: event.target.value,
                     is_bestseller:
-                      event.target.value === "Parfums" && formData.is_bestseller,
+                      isPerfumeCategory(event.target.value) && formData.is_bestseller,
                   })
                 }
                 className="mt-1 w-full rounded-lg border bg-white px-4 py-2"
               >
-                <option value="Parfums">Parfums (عطور)</option>
-                <option value="Maquillage">Maquillage (مكياج)</option>
-                <option value="Soin">Soin (عناية بالبشرة)</option>
-                <option value="Cheveux">Cheveux (عناية بالشعر)</option>
+                {PRODUCT_CATEGORY_GROUPS.map((group) => (
+                  <optgroup key={group.label} label={group.label}>
+                    {group.options.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
               </select>
             </label>
 
@@ -1528,28 +1559,43 @@ export default function AdminPage() {
               <input
                 type="checkbox"
                 checked={formData.is_bestseller}
-                disabled={formData.category !== "Parfums"}
+                disabled={!isPerfumeCategory(formData.category)}
                 onChange={(event) =>
                   setFormData({ ...formData, is_bestseller: event.target.checked })
                 }
                 className="h-4 w-4 accent-pink-600 disabled:opacity-40"
               />
-              مؤهل لخصم BEAUTY5 ضمن العطور المختارة
+              Éligible à la remise BEAUTY5 sur une sélection de parfums
             </label>
 
             <div>
               <label className="block text-sm font-medium text-gray-700">
-                صور المنتج
+                Photos du produit
                 <input
+                  ref={productImagesInputRef}
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/avif"
                   multiple
                   onChange={handleImageSelection}
-                  className="mt-1 w-full rounded-lg border px-4 py-2"
+                  className="sr-only"
                 />
               </label>
+              <div className="mt-1 flex min-h-11 items-center gap-3 rounded-lg border px-3 py-2">
+                <button
+                  type="button"
+                  onClick={() => productImagesInputRef.current?.click()}
+                  className="shrink-0 rounded-md border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+                >
+                  Choisir des photos
+                </button>
+                <span className="truncate text-xs text-slate-500">
+                  {selectedImages.length === 0
+                    ? "Aucune photo sélectionnée"
+                    : `${selectedImages.length} photo(s) sélectionnée(s)`}
+                </span>
+              </div>
               <p className="mt-1 text-xs text-gray-500">
-                حتى 8 صور؛ 3 ميغابايت كحد أقصى للصورة و4 ميغابايت إجمالاً.
+                Jusqu’à 8 photos, 3 Mo maximum par photo et 4 Mo au total.
               </p>
               {imagePreviews.length > 0 && (
                 <div className="mt-3 flex flex-wrap gap-2">
@@ -1560,7 +1606,7 @@ export default function AdminPage() {
                     >
                       <Image
                         src={preview}
-                        alt={selectedImages[index]?.name ?? "معاينة الصورة"}
+                        alt={selectedImages[index]?.name ?? "Aperçu du produit"}
                         fill
                         sizes="80px"
                         className="object-contain"
@@ -1571,7 +1617,7 @@ export default function AdminPage() {
                 </div>
               )}
               <label className="mt-4 block text-sm font-medium text-gray-700">
-                رابط صورة بديل (اختياري)
+                URL d’image de remplacement (facultative)
                 <input
                   type="url"
                   required={selectedImages.length === 0}
@@ -1586,7 +1632,7 @@ export default function AdminPage() {
             </div>
 
             <label className="block text-sm font-medium text-gray-700">
-              الوصف (Description)
+              Description
               <textarea
                 rows={3}
                 value={formData.description}
@@ -1594,7 +1640,7 @@ export default function AdminPage() {
                   setFormData({ ...formData, description: event.target.value })
                 }
                 className="mt-1 w-full rounded-lg border px-4 py-2"
-                placeholder="وصف المنتج..."
+                placeholder="Décrivez le produit…"
               />
             </label>
 
@@ -1608,14 +1654,14 @@ export default function AdminPage() {
                 disabled={isSubmitting}
                 className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
               >
-                Cancel
+                Annuler
               </button>
               <button
                 type="submit"
                 disabled={isSubmitting}
                 className="rounded-lg bg-[#111827] px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
               >
-                {isSubmitting ? "Saving..." : "Save product"}
+                {isSubmitting ? "Enregistrement…" : "Enregistrer le produit"}
               </button>
             </div>
           </form>
