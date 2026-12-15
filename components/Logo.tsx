@@ -23,7 +23,7 @@ export default function Logo({ size = "md" }: LogoProps) {
       className={`${sizeClasses} group inline-flex select-none items-baseline font-bold leading-none transition-opacity hover:opacity-85`}
     >
       <span className="text-[#1F1F1F]">BEAUT</span>
-      <span className="text-[#C58F99]">YS</span>
+      <span className="text-[#C2185B]">YS</span>
     </Link>
   );
 }
