@@ -48,21 +48,21 @@ export default function AnnouncementSlider() {
       style={{ fontFamily: "var(--font-menu), sans-serif" }}
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
-      className="w-full border-b border-[#EFC8D2] bg-[#F8DCE3] text-[#1F1F1F] sm:h-9"
+      className="w-full border-b border-black bg-black text-white sm:h-9"
     >
       <div className="flex min-h-9 w-full items-center justify-center px-4 py-2 text-center sm:h-full sm:min-h-0 sm:py-0">
         {current.href ? (
           <Link
             href={current.href}
             key={current.id}
-            className="max-w-full text-[11px] font-semibold leading-4 text-[#1F1F1F] transition-opacity hover:opacity-80 sm:whitespace-nowrap sm:text-xs"
+            className="max-w-full text-[11px] font-semibold leading-4 text-white transition-opacity hover:opacity-80 sm:whitespace-nowrap sm:text-xs"
           >
             {current.text}
           </Link>
         ) : (
           <span
             key={current.id}
-            className="max-w-full text-[11px] font-semibold leading-4 text-[#1F1F1F] transition-opacity sm:whitespace-nowrap sm:text-xs"
+            className="max-w-full text-[11px] font-semibold leading-4 text-white transition-opacity sm:whitespace-nowrap sm:text-xs"
           >
             {current.text}
           </span>
