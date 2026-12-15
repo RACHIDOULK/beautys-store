@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   MEGA_MENU_ITEMS,
@@ -23,9 +23,28 @@ function getLinkClass(variant?: MegaMenuLink["variant"]) {
 
 export default function MegaNav() {
   const [activeItem, setActiveItem] = useState<NavItemConfig | null>(null);
+  const [overlayTop, setOverlayTop] = useState<number | null>(null);
+  const navContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!activeItem?.columns) {
+      setOverlayTop(null);
+      return;
+    }
+
+    const updateOverlayTop = () => {
+      const bottom = navContainerRef.current?.getBoundingClientRect().bottom;
+      if (typeof bottom === "number") setOverlayTop(bottom);
+    };
+
+    updateOverlayTop();
+    window.addEventListener("resize", updateOverlayTop);
+    return () => window.removeEventListener("resize", updateOverlayTop);
+  }, [activeItem]);
 
   return (
     <div
+      ref={navContainerRef}
       style={{ fontFamily: "var(--font-menu), sans-serif" }}
       className="relative border-b border-[#EAE6E1] bg-white"
       onMouseLeave={() => setActiveItem(null)}
@@ -88,12 +107,22 @@ export default function MegaNav() {
         </div>
       </nav>
 
+      {activeItem?.columns && overlayTop !== null && (
+        <button
+          type="button"
+          aria-label="Fermer le menu de navigation"
+          onClick={() => setActiveItem(null)}
+          className="fixed inset-x-0 bottom-0 z-40 bg-black/45"
+          style={{ top: overlayTop }}
+        />
+      )}
+
       {activeItem?.columns && (
         <div
           id={`mega-menu-${activeItem.id}`}
-          className="absolute left-0 top-full z-50 w-full border-b border-[#EAE6E1] bg-white shadow-[0_18px_35px_-15px_rgba(0,0,0,0.08)]"
+          className="absolute left-0 top-full z-50 w-full border-b border-[#EAE6E1] bg-white shadow-[0_18px_35px_-15px_rgba(0,0,0,0.12)]"
         >
-          <div className="grid max-h-[75vh] w-full grid-cols-1 gap-7 overflow-y-auto px-4 py-7 sm:grid-cols-2 sm:px-6 lg:max-h-none lg:grid-cols-4 lg:gap-10 lg:overflow-visible lg:px-10 lg:py-9">
+          <div className="mx-auto grid max-h-[75vh] w-full max-w-[1440px] grid-cols-1 gap-7 overflow-y-auto px-4 py-7 sm:grid-cols-2 sm:px-6 lg:max-h-[calc(100vh-190px)] lg:grid-cols-4 lg:gap-10 lg:overflow-y-auto lg:px-10 lg:py-9">
             {activeItem.columns.map((column, columnIndex) => (
               <div key={`${activeItem.id}-${columnIndex}`} className="space-y-7">
                 {column.groups.map((group, groupIndex) => (

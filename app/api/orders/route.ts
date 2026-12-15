@@ -1,5 +1,4 @@
 import { createClient } from "@supabase/supabase-js";
-import { isPerfumeCategory } from "@/lib/product-categories";
 import { errorResponse } from "@/lib/admin-server";
 import { parseCoordinates } from "@/lib/order-tracking-geo";
 
@@ -7,7 +6,6 @@ type CheckoutProduct = {
   id: number;
   name: string;
   price: number | string;
-  category: string | null;
   is_bestseller: boolean;
 };
 
@@ -155,7 +153,7 @@ export async function POST(request: Request) {
   });
   const { data: products, error: productsError } = await orderClient
     .from("products")
-    .select("id, name, price, category, is_bestseller")
+    .select("id, name, price, is_bestseller")
     .in("id", lines.map((line) => line.id))
     .returns<CheckoutProduct[]>();
 
@@ -200,14 +198,14 @@ export async function POST(request: Request) {
       quantity: line.quantity,
       unit_price: price,
     });
-    if (isPerfumeCategory(product.category) && product.is_bestseller) {
-      eligibleSubtotalCents += lineTotalCents;
+    if (product.is_bestseller && eligibleSubtotalCents === 0) {
+      eligibleSubtotalCents = Math.round(price * 100);
     }
   }
 
   if (couponCode && eligibleSubtotalCents === 0) {
     return errorResponse(
-      "رمز BEAUTY5 ينطبق فقط على منتجات Parfums المختارة.",
+      "BEAUTY5 s’applique une seule fois à un produit éligible.",
       400,
     );
   }

@@ -6,7 +6,6 @@ import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import AdminPageShell from "@/components/AdminPageShell";
 import {
-  isPerfumeCategory,
   PRODUCT_CATEGORY_GROUPS,
 } from "@/lib/product-categories";
 
@@ -108,8 +107,8 @@ function getFrenchProductError(message?: string): string {
   if (normalized.includes("image") || normalized.includes("صورة")) {
     return "Vérifiez les images sélectionnées et réessayez.";
   }
-  if (normalized.includes("parfum") || normalized.includes("عطور")) {
-    return "L’offre BEAUTY5 est réservée aux catégories de parfums.";
+  if (normalized.includes("beauty5")) {
+    return "BEAUTY5 s’applique une seule fois à un produit éligible.";
   }
   return "Impossible d’ajouter le produit. Vérifiez les informations puis réessayez.";
 }
@@ -883,9 +882,9 @@ export default function AdminPage() {
 
       {activeTab === "bestsellers" && (
         <section className="mb-8 rounded-2xl border border-gray-200 bg-white p-8 shadow-sm">
-          <h2 className="mb-2 text-xl font-bold text-gray-800">اختيار عطور عرض BEAUTY5</h2>
+          <h2 className="mb-2 text-xl font-bold text-gray-800">Produits éligibles à BEAUTY5</h2>
           <p className="mb-5 text-sm text-gray-500">
-            حدّد المنتجات المؤهلة لخصم 5%. يمكن اختيار منتجات قسم Parfums فقط.
+            Sélectionnez les produits de la boutique éligibles à une remise de 5 %, utilisable une seule fois par commande.
           </p>
           {products.length === 0 ? (
             <p className="text-sm text-gray-500">لا توجد منتجات حالياً.</p>
@@ -905,14 +904,11 @@ export default function AdminPage() {
                   <input
                     type="checkbox"
                     checked={product.is_bestseller}
-                    disabled={
-                      !isPerfumeCategory(product.category) ||
-                      updatingProductId === product.id
-                    }
+                    disabled={updatingProductId === product.id}
                     onChange={(event) =>
                       void updateBestsellerStatus(product, event.target.checked)
                     }
-                    aria-label={`تحديد ${product.name} لعرض BEAUTY5`}
+                    aria-label={`Rendre ${product.name} éligible à BEAUTY5`}
                     className="h-4 w-4 accent-pink-600 disabled:opacity-40"
                   />
                 </label>
@@ -1537,8 +1533,7 @@ export default function AdminPage() {
                   setFormData({
                     ...formData,
                     category: event.target.value,
-                    is_bestseller:
-                      isPerfumeCategory(event.target.value) && formData.is_bestseller,
+                    is_bestseller: formData.is_bestseller,
                   })
                 }
                 className="mt-1 w-full rounded-lg border bg-white px-4 py-2"
@@ -1559,13 +1554,12 @@ export default function AdminPage() {
               <input
                 type="checkbox"
                 checked={formData.is_bestseller}
-                disabled={!isPerfumeCategory(formData.category)}
                 onChange={(event) =>
                   setFormData({ ...formData, is_bestseller: event.target.checked })
                 }
                 className="h-4 w-4 accent-pink-600 disabled:opacity-40"
               />
-              Éligible à la remise BEAUTY5 sur une sélection de parfums
+              Éligible à la remise BEAUTY5 : le client peut en profiter une seule fois sur un produit de la boutique.
             </label>
 
             <div>

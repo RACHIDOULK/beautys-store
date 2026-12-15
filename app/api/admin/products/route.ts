@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { authorizeAdmin, errorResponse } from "@/lib/admin-server";
-import { isPerfumeCategory, isProductCategory } from "@/lib/product-categories";
+import { isProductCategory } from "@/lib/product-categories";
 
 type ProductFields = {
   brand: string;
@@ -115,8 +115,7 @@ function parseProductFields(input: unknown): ProductFields | null {
     typeof description !== "string" ||
     description.length > 10000 ||
     !isProductCategory(category) ||
-    (is_bestseller !== undefined && typeof is_bestseller !== "boolean") ||
-    (is_bestseller === true && !isPerfumeCategory(category))
+    (is_bestseller !== undefined && typeof is_bestseller !== "boolean")
   ) {
     return null;
   }
@@ -476,10 +475,9 @@ export async function PATCH(request: Request) {
     }
 
     const isBestseller =
-      isPerfumeCategory(fields.category) &&
-      (typeof body.is_bestseller === "boolean"
+      typeof body.is_bestseller === "boolean"
         ? body.is_bestseller
-        : existingProduct.is_bestseller === true);
+        : existingProduct.is_bestseller === true;
     const { data: updatedProduct, error: updateError } = await adminClient
       .from("products")
       .update({ ...fields, is_bestseller: isBestseller })
@@ -510,7 +508,7 @@ export async function PATCH(request: Request) {
 
   const { data: product, error: productError } = await adminClient
     .from("products")
-    .select("id, category")
+    .select("id")
     .eq("id", body.productId)
     .maybeSingle();
 
@@ -521,10 +519,6 @@ export async function PATCH(request: Request) {
   if (!product) {
     return errorResponse("المنتج غير موجود.", 404);
   }
-  if (body.is_bestseller && !isPerfumeCategory(product.category)) {
-    return errorResponse("يمكن اختيار منتجات قسم Parfums فقط لهذا العرض.", 400);
-  }
-
   const { error } = await adminClient
     .from("products")
     .update({ is_bestseller: body.is_bestseller })

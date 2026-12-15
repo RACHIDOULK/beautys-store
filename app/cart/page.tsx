@@ -3,7 +3,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
-import { isPerfumeCategory } from "@/lib/product-categories";
 import { Trash2, ArrowRight, ShieldCheck, Truck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
@@ -24,13 +23,8 @@ export default function CartPage() {
   const [appliedCoupon, setAppliedCoupon] = useState("");
   const [couponMessage, setCouponMessage] = useState("");
   const router = useRouter();
-  const eligibleSubtotal = cart.reduce(
-    (total, item) =>
-      isPerfumeCategory(item.category) && item.is_bestseller
-        ? total + item.price * item.quantity
-        : total,
-    0,
-  );
+  const eligibleProduct = cart.find((item) => item.is_bestseller);
+  const eligibleSubtotal = eligibleProduct?.price ?? 0;
   const couponDiscount =
     appliedCoupon === "BEAUTY5" && eligibleSubtotal > 0
       ? Number((eligibleSubtotal * 0.05).toFixed(2))
@@ -113,12 +107,12 @@ export default function CartPage() {
     }
     if (eligibleSubtotal <= 0) {
       setAppliedCoupon("");
-      setCouponMessage("ينطبق الرمز على منتجات Parfums المختارة فقط.");
+      setCouponMessage("Le code s’applique une seule fois à un produit éligible.");
       return;
     }
 
     setAppliedCoupon(normalizedCode);
-    setCouponMessage("تم تطبيق خصم 5% على منتجات العطور المختارة.");
+    setCouponMessage("Remise de 5 % appliquée une fois à un produit éligible.");
   };
 
   if (cart.length === 0) {
@@ -250,7 +244,7 @@ export default function CartPage() {
                 className={`mt-2 text-xs ${appliedCoupon ? "text-green-700" : "text-gray-500"}`}
                 aria-live="polite"
               >
-                {couponMessage || "5% sur une sélection de parfums."}
+                {couponMessage || "5 % sur un seul produit éligible de la boutique."}
               </p>
             </div>
 
