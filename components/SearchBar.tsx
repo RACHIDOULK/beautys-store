@@ -150,11 +150,11 @@ export default function SearchBar() {
         aria-expanded={open}
         aria-controls="product-search-results"
         autoComplete="off"
-        className="w-full rounded-full border border-[#EAE6E1] bg-[#FAF8F6] py-2 pl-4 pr-10 text-sm text-[#1F1F1F] placeholder-[#8C857E] transition focus:border-[#C58F99] focus:outline-none"
+        className="w-full rounded-full border border-black bg-[#FAF8F6] py-2 pl-4 pr-10 text-sm text-black placeholder:text-black transition focus:border-black focus:outline-none"
       />
       <span
         aria-hidden="true"
-        className="absolute right-3.5 top-2.5 text-[#8C857E]"
+        className="absolute right-3.5 top-2.5 text-black"
       >
         {loading ? (
           <span className="text-xs">...</span>
