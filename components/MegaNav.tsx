@@ -46,7 +46,7 @@ export default function MegaNav() {
     <div
       ref={navContainerRef}
       style={{ fontFamily: "var(--font-menu), sans-serif" }}
-      className="relative border-b border-black bg-white shadow-[0_2px_4px_rgba(0,0,0,0.12)]"
+      className="relative border-b border-black bg-white shadow-[0_2px_5px_rgba(0,0,0,0.24)]"
       onMouseLeave={() => setActiveItem(null)}
       onKeyDown={(event) => {
         if (event.key === "Escape") setActiveItem(null);
