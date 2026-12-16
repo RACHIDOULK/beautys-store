@@ -46,7 +46,7 @@ export default function MegaNav() {
     <div
       ref={navContainerRef}
       style={{ fontFamily: "var(--font-menu), sans-serif" }}
-      className="relative border-y border-black bg-white before:pointer-events-none before:absolute before:inset-x-0 before:-top-2 before:z-[1] before:h-2 before:bg-gradient-to-r before:from-transparent before:via-black/40 before:to-transparent before:blur-[3px]"
+      className="relative bg-white"
       onMouseLeave={() => setActiveItem(null)}
       onKeyDown={(event) => {
         if (event.key === "Escape") setActiveItem(null);
@@ -120,7 +120,7 @@ export default function MegaNav() {
       {activeItem?.columns && (
         <div
           id={`mega-menu-${activeItem.id}`}
-          className="absolute left-0 top-full z-50 w-full border-b border-[#EAE6E1] bg-white shadow-[0_18px_35px_-15px_rgba(0,0,0,0.12)]"
+          className="absolute left-0 top-full z-50 w-full bg-white"
         >
           <div className="mx-auto grid max-h-[75vh] w-full max-w-[1440px] grid-cols-1 gap-7 overflow-y-auto px-4 py-7 sm:grid-cols-2 sm:px-6 lg:max-h-[calc(100vh-190px)] lg:grid-cols-4 lg:gap-10 lg:overflow-y-auto lg:px-10 lg:py-9">
             {activeItem.columns.map((column, columnIndex) => (
