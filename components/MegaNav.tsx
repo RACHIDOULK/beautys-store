@@ -77,7 +77,11 @@ export default function MegaNav() {
                       ? { color: item.highlightColor }
                       : undefined
                   }
-                  className="inline-flex h-full items-center text-[15px] font-medium tracking-[0.01em] text-[#1F1F1F] transition-colors hover:text-[#9D2E6B]"
+                  className={`inline-flex h-full items-center border-b-[3px] text-[15px] font-medium tracking-[0.01em] transition-colors ${
+                    isOpen
+                      ? "border-[#1F1F1F] text-[#1F1F1F]"
+                      : "border-transparent text-[#1F1F1F] hover:border-[#1F1F1F]"
+                  }`}
                 >
                   {item.label}
                 </Link>
