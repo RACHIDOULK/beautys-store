@@ -137,7 +137,7 @@ export default async function HomePage({
     <div className="mx-auto w-full max-w-[1440px] pb-10">
       {!hasFilters && (
         <>
-          <section className="relative flex h-[150vw] max-h-[565px] w-full items-end justify-center overflow-hidden bg-gradient-to-r from-[#F3E5EC] via-[#ECE7F2] to-[#E6ECF5] px-4 py-4 lg:h-[446px] lg:max-h-none lg:items-center lg:justify-end lg:px-[88px] lg:py-8">
+          <section className="relative flex h-[150vw] max-h-[565px] w-full items-end justify-center overflow-hidden rounded-2xl bg-gradient-to-r from-[#F3E5EC] via-[#ECE7F2] to-[#E6ECF5] px-4 py-4 lg:h-[446px] lg:max-h-none lg:items-center lg:justify-end lg:px-[88px] lg:py-8">
             <Image
               src="https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=1400&q=80"
               alt="Sélection Beautys.ma"
