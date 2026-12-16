@@ -162,7 +162,7 @@ export default function AdminPage() {
         } = await supabase.auth.getSession();
         if (sessionError) throw sessionError;
         if (!session) {
-          router.replace("/login");
+          router.replace("/admin/login");
           return;
         }
 
@@ -173,7 +173,7 @@ export default function AdminPage() {
         const result = await response.json() as AdminApiResponse;
 
         if (response.status === 401) {
-          router.replace("/login");
+          router.replace("/admin/login");
           return;
         }
         if (response.status === 403) {
@@ -256,7 +256,7 @@ export default function AdminPage() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        router.replace("/login");
+        router.replace("/admin/login");
         return;
       }
 
@@ -288,7 +288,7 @@ export default function AdminPage() {
       const result = await response.json() as AdminApiResponse;
 
       if (response.status === 401) {
-        router.replace("/login");
+        router.replace("/admin/login");
         return;
       }
       if (response.status === 403) {
@@ -322,7 +322,7 @@ export default function AdminPage() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        router.replace("/login");
+        router.replace("/admin/login");
         return;
       }
 
@@ -337,7 +337,7 @@ export default function AdminPage() {
       const result = await response.json() as AdminApiResponse;
 
       if (response.status === 401) {
-        router.replace("/login");
+        router.replace("/admin/login");
         return;
       }
       if (response.status === 403) {
@@ -391,7 +391,7 @@ export default function AdminPage() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        router.replace("/login");
+        router.replace("/admin/login");
         return;
       }
 
@@ -420,7 +420,7 @@ export default function AdminPage() {
       const result = await response.json() as AdminApiResponse;
 
       if (response.status === 401) {
-        router.replace("/login");
+        router.replace("/admin/login");
         return;
       }
       if (response.status === 403) {
@@ -462,7 +462,7 @@ export default function AdminPage() {
     try {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        router.replace("/login");
+        router.replace("/admin/login");
         return;
       }
 
@@ -477,7 +477,7 @@ export default function AdminPage() {
       const result = await response.json() as AdminApiResponse;
 
       if (response.status === 401) {
-        router.replace("/login");
+        router.replace("/admin/login");
         return;
       }
       if (response.status === 403) {

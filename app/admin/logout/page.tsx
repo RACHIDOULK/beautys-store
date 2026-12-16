@@ -12,9 +12,17 @@ export default function AdminLogoutPage() {
     try {
       await supabase.auth.signOut();
     } catch {
-      // تجاهل خطأ الجلسة إن لم تكن نشطة
+      // Continue clearing the server session even if the client session expired.
     }
-    router.push("/");
+
+    try {
+      await fetch("/api/admin/session", { method: "DELETE", cache: "no-store" });
+    } catch {
+      // The proxy will still reject this session when its signed cookie expires.
+    } finally {
+      router.replace("/admin/login");
+      router.refresh();
+    }
   };
 
   return (

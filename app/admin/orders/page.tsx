@@ -118,7 +118,7 @@ export default function AdminOrdersPage() {
         } = await supabase.auth.getSession();
         if (sessionError) throw sessionError;
         if (!session) {
-          router.replace("/login");
+          router.replace("/admin/login");
           return;
         }
 
@@ -129,7 +129,7 @@ export default function AdminOrdersPage() {
         const result = (await response.json()) as OrdersApiResponse;
 
         if (response.status === 401) {
-          router.replace("/login");
+          router.replace("/admin/login");
           return;
         }
         if (response.status === 403) {
@@ -280,7 +280,7 @@ export default function AdminOrdersPage() {
       } = await supabase.auth.getSession();
       if (sessionError) throw sessionError;
       if (!session) {
-        router.replace("/login");
+        router.replace("/admin/login");
         return;
       }
 
@@ -294,7 +294,7 @@ export default function AdminOrdersPage() {
       });
       const result = (await response.json()) as OrdersApiResponse;
       if (response.status === 401) {
-        router.replace("/login");
+        router.replace("/admin/login");
         return;
       }
       if (response.status === 403) {
