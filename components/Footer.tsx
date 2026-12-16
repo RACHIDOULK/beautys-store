@@ -19,28 +19,28 @@ const aboutLinks = [
 
 export default function Footer() {
   return (
-    <footer className="mt-20 border-t border-[#EAE6E1] bg-[#FAF8F6] text-[#4A4A4A]">
-      <div className="border-b border-[#EAE6E1]">
+    <footer className="mt-20 border-t border-[#292929] bg-black text-white">
+      <div className="border-b border-[#292929]">
         <div className="grid w-full grid-cols-2 gap-6 px-4 py-8 text-center sm:px-6 md:grid-cols-4 lg:px-8">
           <div>
-            <p className="text-sm font-medium text-[#1F1F1F]">
+            <p className="text-sm font-medium text-white">
               Livraison 24h-48h
             </p>
-            <p className="mt-1 text-xs text-[#7A746E]">Partout au Maroc</p>
+            <p className="mt-1 text-xs text-[#B8B8B8]">Partout au Maroc</p>
           </div>
           <div>
-            <p className="text-sm font-medium text-[#1F1F1F]">
+            <p className="text-sm font-medium text-white">
               Paiement à la livraison
             </p>
-            <p className="mt-1 text-xs text-[#7A746E]">
+            <p className="mt-1 text-xs text-[#B8B8B8]">
               Payez en espèces à réception
             </p>
           </div>
           <div>
-            <p className="text-sm font-medium text-[#1F1F1F]">
+            <p className="text-sm font-medium text-white">
               100% Authentique
             </p>
-            <p className="mt-1 text-xs text-[#7A746E]">
+            <p className="mt-1 text-xs text-[#B8B8B8]">
               Marques officielles garanties
             </p>
           </div>
@@ -49,11 +49,11 @@ export default function Footer() {
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-sm font-medium text-[#1F1F1F] transition hover:text-[#C58F99]"
+              className="text-sm font-medium text-white transition hover:text-[#F4A7C1]"
             >
               Support WhatsApp
             </a>
-            <p className="mt-1 text-xs text-[#7A746E]">
+            <p className="mt-1 text-xs text-[#B8B8B8]">
               Conseils &amp; suivi 7j/7
             </p>
           </div>
@@ -62,21 +62,21 @@ export default function Footer() {
 
       <div className="grid w-full grid-cols-1 gap-8 px-4 py-12 text-sm sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
         <div>
-          <Logo size="sm" />
-          <p className="mt-3 text-xs leading-relaxed text-[#7A746E]">
+          <Logo size="sm" tone="light" />
+          <p className="mt-3 text-xs leading-relaxed text-[#B8B8B8]">
             Votre destination skincare et beauté au Maroc. Sélection rigoureuse
             des meilleures marques internationales.
           </p>
         </div>
 
         <nav aria-label="Aide et service">
-          <h2 className="mb-4 text-xs font-semibold uppercase tracking-wider text-[#1F1F1F]">
+          <h2 className="mb-4 text-xs font-semibold uppercase tracking-wider text-white">
             Aide &amp; Service
           </h2>
-          <ul className="space-y-2.5 text-xs text-[#6B655F]">
+          <ul className="space-y-2.5 text-xs text-[#D1D1D1]">
             {supportLinks.map(({ label, href }) => (
               <li key={label}>
-                <Link href={href} className="transition hover:text-[#1F1F1F]">
+                <Link href={href} className="transition hover:text-white">
                   {label}
                 </Link>
               </li>
@@ -85,13 +85,13 @@ export default function Footer() {
         </nav>
 
         <nav aria-label="À propos et compte">
-          <h2 className="mb-4 text-xs font-semibold uppercase tracking-wider text-[#1F1F1F]">
+          <h2 className="mb-4 text-xs font-semibold uppercase tracking-wider text-white">
             À propos
           </h2>
-          <ul className="space-y-2.5 text-xs text-[#6B655F]">
+          <ul className="space-y-2.5 text-xs text-[#D1D1D1]">
             {aboutLinks.map(({ label, href }) => (
               <li key={label}>
-                <Link href={href} className="transition hover:text-[#1F1F1F]">
+                <Link href={href} className="transition hover:text-white">
                   {label}
                 </Link>
               </li>
@@ -99,13 +99,13 @@ export default function Footer() {
             <li>
               <Link
                 href="/account"
-                className="transition hover:text-[#1F1F1F]"
+                className="transition hover:text-white"
               >
                 Mon compte et mes commandes
               </Link>
             </li>
             <li>
-              <Link href="/panier" className="transition hover:text-[#1F1F1F]">
+              <Link href="/panier" className="transition hover:text-white">
                 Mon panier
               </Link>
             </li>
@@ -113,14 +113,14 @@ export default function Footer() {
         </nav>
 
         <div>
-          <h2 className="mb-4 text-xs font-semibold uppercase tracking-wider text-[#1F1F1F]">
+          <h2 className="mb-4 text-xs font-semibold uppercase tracking-wider text-white">
             Contact
           </h2>
-          <ul className="space-y-2.5 text-xs text-[#6B655F]">
+          <ul className="space-y-2.5 text-xs text-[#D1D1D1]">
             <li>
               <a
                 href={`mailto:${contactEmail}`}
-                className="transition hover:text-[#1F1F1F]"
+                className="transition hover:text-white"
               >
                 {contactEmail}
               </a>
@@ -128,7 +128,7 @@ export default function Footer() {
             <li>
               <a
                 href={`tel:${contactPhone}`}
-                className="transition hover:text-[#1F1F1F]"
+                className="transition hover:text-white"
               >
                 +212 6 95 33 88 01
               </a>
@@ -138,19 +138,19 @@ export default function Footer() {
         </div>
       </div>
 
-      <div className="border-t border-[#EAE6E1] px-4 py-5 text-center text-xs text-[#8C857E] sm:px-6 lg:px-8">
+      <div className="border-t border-[#292929] px-4 py-5 text-center text-xs text-[#A3A3A3] sm:px-6 lg:px-8">
         <div className="flex w-full flex-col items-center gap-2 sm:flex-row sm:justify-between">
           <p>© 2026 Beautys Morocco. Tous droits réservés.</p>
           <nav aria-label="Informations légales" className="flex gap-4">
             <a
               href={`mailto:${contactEmail}?subject=Conditions%20g%C3%A9n%C3%A9rales%20de%20vente`}
-              className="transition hover:text-[#1F1F1F]"
+              className="transition hover:text-white"
             >
               Conditions de vente
             </a>
             <a
               href={`mailto:${contactEmail}?subject=Politique%20de%20confidentialit%C3%A9`}
-              className="transition hover:text-[#1F1F1F]"
+              className="transition hover:text-white"
             >
               Confidentialité
             </a>
