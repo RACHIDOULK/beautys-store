@@ -21,49 +21,49 @@ const aboutLinks = [
 export default function Footer() {
   return (
     <footer className="mt-20 border-t border-[#292929] bg-black text-white">
-      <section className="border-t border-zinc-200 bg-zinc-50/70 py-8">
+      <section className="border-t border-[#292929] bg-black py-8">
         <div className="mx-auto grid max-w-[1440px] grid-cols-2 gap-6 px-4 text-center text-xs sm:px-6 lg:grid-cols-4 lg:px-8">
           <div className="flex flex-col items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F8E7EE] text-[#9D2E6B]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-800 text-white">
               <Truck size={20} strokeWidth={1.75} />
             </div>
-            <p className="font-bold text-zinc-900">Livraison 24h-48h</p>
-            <p className="text-[11px] text-zinc-500">Partout au Maroc</p>
+            <p className="font-bold text-white">Livraison 24h-48h</p>
+            <p className="text-[11px] text-zinc-400">Partout au Maroc</p>
           </div>
 
           <div className="flex flex-col items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F8E7EE] text-[#9D2E6B]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-800 text-white">
               <Banknote size={20} strokeWidth={1.75} />
             </div>
-            <p className="font-bold text-zinc-900">Paiement à la livraison</p>
-            <p className="text-[11px] text-zinc-500">
+            <p className="font-bold text-white">Paiement à la livraison</p>
+            <p className="text-[11px] text-zinc-400">
               Payez en espèces à réception
             </p>
           </div>
 
           <div className="flex flex-col items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F8E7EE] text-[#9D2E6B]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-800 text-white">
               <ShieldCheck size={20} strokeWidth={1.75} />
             </div>
-            <p className="font-bold text-zinc-900">100% Authentique</p>
-            <p className="text-[11px] text-zinc-500">
+            <p className="font-bold text-white">100% Authentique</p>
+            <p className="text-[11px] text-zinc-400">
               Marques officielles garanties
             </p>
           </div>
 
           <div className="flex flex-col items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#F8E7EE] text-[#9D2E6B]">
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-zinc-800 text-white">
               <MessageCircle size={20} strokeWidth={1.75} />
             </div>
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="font-bold text-zinc-900 transition hover:text-[#9D2E6B]"
+              className="font-bold text-white transition hover:text-zinc-300"
             >
               Support WhatsApp
             </a>
-            <p className="text-[11px] text-zinc-500">Conseils &amp; suivi 7j/7</p>
+            <p className="text-[11px] text-zinc-400">Conseils &amp; suivi 7j/7</p>
           </div>
         </div>
       </section>
