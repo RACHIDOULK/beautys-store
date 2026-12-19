@@ -120,6 +120,7 @@ export default function SephoraProductCard({
         </Link>
         <AddToCartButton
           fullWidth
+          variant="discover"
           product={{
             id: product.id,
             brand: product.brand,
