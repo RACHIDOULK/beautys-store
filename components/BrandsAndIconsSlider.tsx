@@ -2,25 +2,69 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import ProductCard, { type Product } from "@/components/ProductCard";
-import { getBrandOptions } from "@/lib/brand-utils";
+import type { BrandOption } from "@/lib/brand-utils";
 import styles from "./BrandsAndIconsSlider.module.css";
 
 type BrandsAndIconsSliderProps = {
   products: Product[];
+  brands: BrandOption[];
   sectionTitle?: string;
 };
 
+const OFFICIAL_BRAND_LOGOS: Record<string, string> = {
+  cerave:
+    "https://www.cerave.com/-/media/project/loreal/brand-sites/cerave/shared/baseline/cerave-logo-top.svg?rev=-1&w=0&hash=41C378B722C95406A0BEFDC141405349",
+  "beautys-morocco": "https://beautys.ma/logo.png",
+};
+
+function BrandChip({
+  brand,
+  decorative = false,
+}: {
+  brand: BrandOption;
+  decorative?: boolean;
+}) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const logoUrl = OFFICIAL_BRAND_LOGOS[brand.slug];
+
+  return (
+    <Link
+      href={`/marques/${brand.slug}`}
+      title={brand.name}
+      tabIndex={decorative ? -1 : undefined}
+      aria-hidden={decorative || undefined}
+      className="flex h-10 min-w-24 shrink-0 items-center justify-center opacity-75 transition-opacity hover:opacity-100"
+    >
+      {logoUrl && !imageFailed ? (
+        <Image
+          src={logoUrl}
+          alt={brand.name}
+          width={150}
+          height={48}
+          unoptimized
+          onError={() => setImageFailed(true)}
+          className="max-h-7 w-auto object-contain grayscale transition-all hover:grayscale-0"
+        />
+      ) : (
+        <span className="whitespace-nowrap text-xs font-bold uppercase tracking-[0.12em] text-zinc-700 hover:text-zinc-950 sm:text-[13px]">
+          {brand.name}
+        </span>
+      )}
+    </Link>
+  );
+}
+
 export default function BrandsAndIconsSlider({
+  brands,
   products,
   sectionTitle = "Hottest Icons In Your Area",
 }: BrandsAndIconsSliderProps) {
   const brandsTrack = useRef<HTMLDivElement>(null);
   const productsTrack = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
-  const brands = getBrandOptions(products.map((product) => product.brand));
-
   if (brands.length === 0 && products.length === 0) return null;
 
   const scroll = (track: HTMLDivElement | null, direction: -1 | 1) => {
@@ -44,15 +88,11 @@ export default function BrandsAndIconsSlider({
           >
             <div className={`flex w-max items-center gap-8 sm:gap-12 ${paused ? "" : styles.marquee}`}>
               {[...brands, ...brands].map((brand, index) => (
-                <Link
+                <BrandChip
                   key={`${brand.slug}-${index}`}
-                  href={`/marques/${brand.slug}`}
-                  tabIndex={index >= brands.length ? -1 : undefined}
-                  aria-hidden={index >= brands.length || undefined}
-                  className="whitespace-nowrap text-xs font-semibold uppercase tracking-[0.16em] text-zinc-700 transition-colors hover:text-[#9D2E6B] sm:text-sm"
-                >
-                  {brand.name}
-                </Link>
+                  brand={brand}
+                  decorative={index >= brands.length}
+                />
               ))}
             </div>
           </div>

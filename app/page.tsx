@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cacheLife } from "next/cache";
 import ProductCard, { type Product } from "@/components/ProductCard";
 import BrandsAndIconsSlider from "@/components/BrandsAndIconsSlider";
+import { getCatalogBrands } from "@/lib/brands";
 import { supabase } from "@/lib/supabase";
 
 type SkinConcern = "acne" | "dry-skin";
@@ -110,16 +111,22 @@ export default async function HomePage({
   const hasFilters = Boolean(
     searchQuery || categoryQuery || brandQuery || concernFilter,
   );
-  const result = await getHomeProducts(
-    categoryQuery,
-    searchQuery,
-    brandQuery,
-    concernFilter,
-    12,
-  );
+  const [result, brandResult] = await Promise.all([
+    getHomeProducts(
+      categoryQuery,
+      searchQuery,
+      brandQuery,
+      concernFilter,
+      12,
+    ),
+    !hasFilters ? getCatalogBrands() : Promise.resolve({ brands: [], error: null }),
+  ]);
 
   if (result.error) {
     console.error("Could not load home products:", result.error);
+  }
+  if (brandResult.error) {
+    console.error("Could not load homepage brands:", brandResult.error);
   }
 
   let productTitle =
@@ -221,7 +228,10 @@ export default async function HomePage({
             ))}
           </section>
 
-          <BrandsAndIconsSlider products={result.products} />
+          <BrandsAndIconsSlider
+            brands={brandResult.brands}
+            products={result.products}
+          />
         </>
       )}
 
