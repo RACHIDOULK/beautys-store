@@ -4,7 +4,8 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import Link from "next/link";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import ProductCard, { type Product } from "@/components/ProductCard";
+import type { Product } from "@/components/ProductCard";
+import SephoraProductCard from "@/components/SephoraProductCard";
 import type { BrandOption } from "@/lib/brand-utils";
 import brandLogoManifest from "@/public/brands/manifest.json";
 import styles from "./BrandsAndIconsSlider.module.css";
@@ -153,7 +154,7 @@ export default function BrandsAndIconsSlider({
             <div ref={productsTrack} className="flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {products.map((product) => (
                 <div key={product.id} className="w-[245px] shrink-0 snap-start sm:w-[265px]">
-                  <ProductCard product={product} />
+                  <SephoraProductCard product={product} />
                 </div>
               ))}
             </div>
