@@ -6,6 +6,7 @@ import Image from "next/image";
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import ProductCard, { type Product } from "@/components/ProductCard";
 import type { BrandOption } from "@/lib/brand-utils";
+import brandLogoManifest from "@/public/brands/manifest.json";
 import styles from "./BrandsAndIconsSlider.module.css";
 
 type BrandsAndIconsSliderProps = {
@@ -14,11 +15,11 @@ type BrandsAndIconsSliderProps = {
   sectionTitle?: string;
 };
 
-const OFFICIAL_BRAND_LOGOS: Record<string, string> = {
-  cerave:
-    "https://www.cerave.com/-/media/project/loreal/brand-sites/cerave/shared/baseline/cerave-logo-top.svg?rev=-1&w=0&hash=41C378B722C95406A0BEFDC141405349",
-  "beautys-morocco": "https://beautys.ma/logo.png",
-};
+const BRAND_LOGOS = new Map(
+  brandLogoManifest.flatMap(({ slug, logoUrl }) =>
+    logoUrl ? [[slug, logoUrl] as const] : [],
+  ),
+);
 
 function BrandChip({
   brand,
@@ -28,11 +29,11 @@ function BrandChip({
   decorative?: boolean;
 }) {
   const [imageFailed, setImageFailed] = useState(false);
-  const logoUrl = OFFICIAL_BRAND_LOGOS[brand.slug];
+  const logoUrl = BRAND_LOGOS.get(brand.slug);
 
   return (
     <Link
-      href={`/marques/${brand.slug}`}
+      href={`/?brand=${encodeURIComponent(brand.name)}`}
       title={brand.name}
       tabIndex={decorative ? -1 : undefined}
       aria-hidden={decorative || undefined}

@@ -1,0 +1,422 @@
+[
+  {
+    "name": "ANNAFIX",
+    "slug": "annafix",
+    "domain": "annafix.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Avène",
+    "slug": "avene",
+    "domain": "eau-thermale-avene.com",
+    "logoUrl": "/brands/avene.png",
+    "sourceUrl": "https://www.eau-thermale-avene.com/var/dfp/storage/images/7/1/6/8/24278617-3-eng-CO/c9b06e323942-avene_logo_140x57-png"
+  },
+  {
+    "name": "Balea",
+    "slug": "balea",
+    "domain": "dm.de",
+    "logoUrl": "/brands/balea.png",
+    "sourceUrl": "https://www.dm.de/favicon-32x32.png"
+  },
+  {
+    "name": "Beautys Morocco",
+    "slug": "beautys-morocco",
+    "domain": "beautys.ma",
+    "logoUrl": "/brands/beautys-morocco.png",
+    "sourceUrl": "https://beautys.ma/logo.png"
+  },
+  {
+    "name": "Bioderma",
+    "slug": "bioderma",
+    "domain": "bioderma.com",
+    "logoUrl": "/brands/bioderma.png",
+    "sourceUrl": "https://www.bioderma.com/themes/custom/bioderma_theme/logo.png"
+  },
+  {
+    "name": "Biokera",
+    "slug": "biokera",
+    "domain": "salerm.com",
+    "logoUrl": "/brands/biokera.png",
+    "sourceUrl": "https://www.salerm.com/static/favicon.ico"
+  },
+  {
+    "name": "Bionuva",
+    "slug": "bionuva",
+    "domain": "bionuva.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Camomilla",
+    "slug": "camomilla",
+    "domain": "camomillablu.it",
+    "logoUrl": "/brands/camomilla.webp",
+    "sourceUrl": "https://camomillablu.it/cdn/shop/files/logo_camomilla_32x32.jpg?v=1781860405"
+  },
+  {
+    "name": "Catrice",
+    "slug": "catrice",
+    "domain": "catrice.eu",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Caudalie",
+    "slug": "caudalie",
+    "domain": "caudalie.com",
+    "logoUrl": "/brands/caudalie.png",
+    "sourceUrl": "https://www.caudalie.com/img/favicon-logo-rond.png"
+  },
+  {
+    "name": "Centaurea",
+    "slug": "centaurea",
+    "domain": "centaurea.fr",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "CeraVe",
+    "slug": "cerave",
+    "domain": "cerave.com",
+    "logoUrl": "/brands/cerave.svg",
+    "sourceUrl": "https://www.cerave.com/-/media/project/loreal/brand-sites/cerave/shared/baseline/cerave-logo-top.svg?rev=-1&w=0&hash=41C378B722C95406A0BEFDC141405349"
+  },
+  {
+    "name": "Cetaphil",
+    "slug": "cetaphil",
+    "domain": "cetaphil.com",
+    "logoUrl": "/brands/cetaphil.svg",
+    "sourceUrl": "https://www.cetaphil.com/on/demandware.static/-/Library-Sites-RefArchSharedLibrary/default/dwe3c50d75/footer/cetaphil-brand-logo.svg"
+  },
+  {
+    "name": "Complemax",
+    "slug": "complemax",
+    "domain": "complemax.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Curaprox",
+    "slug": "curaprox",
+    "domain": "curaprox.com",
+    "logoUrl": "/brands/curaprox.svg",
+    "sourceUrl": "https://curaprox.com/themes/classic-rocket/assets/img/cpx_logo.svg"
+  },
+  {
+    "name": "Curasept",
+    "slug": "curasept",
+    "domain": "curasept.it",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Dermagor",
+    "slug": "dermagor",
+    "domain": "dermagor.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Dermalift",
+    "slug": "dermalift",
+    "domain": "dermalift.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Dodie",
+    "slug": "dodie",
+    "domain": "dodie.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Dove",
+    "slug": "dove",
+    "domain": "dove.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Ducray",
+    "slug": "ducray",
+    "domain": "ducray.com",
+    "logoUrl": "/brands/ducray.png",
+    "sourceUrl": "https://www.ducray.com/var/dfp/storage/images/5/0/6/8/24278605-18-eng-CO/959a73d24481-logo_du_x1-png"
+  },
+  {
+    "name": "Eclin",
+    "slug": "eclin",
+    "domain": "eclin.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Ecrinal",
+    "slug": "ecrinal",
+    "domain": "asepta.com",
+    "logoUrl": "/brands/ecrinal.svg",
+    "sourceUrl": "https://www.asepta.com/cdn/shop/files/Logo_Asepta.svg?v=1776351955&width=240"
+  },
+  {
+    "name": "Elgydium",
+    "slug": "elgydium",
+    "domain": "elgydium.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Essence",
+    "slug": "essence",
+    "domain": "essence.eu",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Eucerin",
+    "slug": "eucerin",
+    "domain": "eucerin.com",
+    "logoUrl": "/brands/eucerin.ico",
+    "sourceUrl": "https://images-1.eucerin.com/~/media/eucerin%20reference%20site/eucerin_favicon.ico"
+  },
+  {
+    "name": "Filorga",
+    "slug": "filorga",
+    "domain": "filorga.com",
+    "logoUrl": "/brands/filorga.webp",
+    "sourceUrl": "https://int.filorga.com/cdn/shop/files/Screenshot_2024-04-18_at_11.52.38_AM.png?crop=center&height=32&v=1769006843&width=32"
+  },
+  {
+    "name": "Flormar",
+    "slug": "flormar",
+    "domain": "flormar.com",
+    "logoUrl": "/brands/flormar.png",
+    "sourceUrl": "https://www.flormar.com/wp-content/uploads/2023/08/flormarlogo32x32.png"
+  },
+  {
+    "name": "Golden Rose",
+    "slug": "golden-rose",
+    "domain": "goldenrose.com.tr",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "GUM",
+    "slug": "gum",
+    "domain": "sunstargum.com",
+    "logoUrl": "/brands/gum.svg",
+    "sourceUrl": "https://www.sunstargum.com/etc.clientlibs/gum/clientlibs/clientlib-site/resources/images/gum-logo.svg"
+  },
+  {
+    "name": "Heliocare",
+    "slug": "heliocare",
+    "domain": "heliocare.com",
+    "logoUrl": "/brands/heliocare.png",
+    "sourceUrl": "https://heliocare.com/wp-content/uploads/2016/10/HelioCare-Sun-Yellow.png"
+  },
+  {
+    "name": "Hérome",
+    "slug": "herome",
+    "domain": "herome.com",
+    "logoUrl": "/brands/herome.svg",
+    "sourceUrl": "https://herome.com/cdn/shop/files/herome-logo.svg?height=60&v=1706196490"
+  },
+  {
+    "name": "ISDIN",
+    "slug": "isdin",
+    "domain": "isdin.com",
+    "logoUrl": "/brands/isdin.ico",
+    "sourceUrl": "https://www.isdin.com/favicon.ico"
+  },
+  {
+    "name": "Isispharma",
+    "slug": "isispharma",
+    "domain": "isispharma.com",
+    "logoUrl": "/brands/isispharma.png",
+    "sourceUrl": "https://www.isispharma.com/wp-content/uploads/2020/10/cropped-favicon-32x32.png"
+  },
+  {
+    "name": "Johnson's",
+    "slug": "johnson-s",
+    "domain": "johnsonsbaby.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "KIN",
+    "slug": "kin",
+    "domain": "kin.es",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Klorane",
+    "slug": "klorane",
+    "domain": "klorane.com",
+    "logoUrl": "/brands/klorane.png",
+    "sourceUrl": "https://www.klorane.com/var/dfp/storage/images/9/2/6/8/24278629-8-eng-CO/bcf33d44074d-logo-klorane-png"
+  },
+  {
+    "name": "La Roche-Posay",
+    "slug": "la-roche-posay",
+    "domain": "laroche-posay.com",
+    "logoUrl": "/brands/la-roche-posay.ico",
+    "sourceUrl": "https://www.laroche-posay.com/favicon.ico"
+  },
+  {
+    "name": "Lierac",
+    "slug": "lierac",
+    "domain": "lierac.com",
+    "logoUrl": "/brands/lierac.png",
+    "sourceUrl": "https://www.lierac.com/favicon/lc/favicon.ico"
+  },
+  {
+    "name": "Manix",
+    "slug": "manix",
+    "domain": "manix.fr",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Miradent",
+    "slug": "miradent",
+    "domain": "miradent.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Mustela",
+    "slug": "mustela",
+    "domain": "mustela.com",
+    "logoUrl": "/brands/mustela.webp",
+    "sourceUrl": "https://www.mustela.com/cdn/shop/files/Blue_Round_Monogram_Low_Resolution_CMJN_2.png?crop=center&height=32&v=1773677693&width=32"
+  },
+  {
+    "name": "Naturalia",
+    "slug": "naturalia",
+    "domain": "naturalia.fr",
+    "logoUrl": "/brands/naturalia.jpg",
+    "sourceUrl": "https://static.naturalia.fr/static/version1797497771/frontend/Naturalia/default/fr_FR/images/palmares-capital.jpg"
+  },
+  {
+    "name": "Neutrogena",
+    "slug": "neutrogena",
+    "domain": "neutrogena.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Nuhanciam",
+    "slug": "nuhanciam",
+    "domain": "nuhanciam.com",
+    "logoUrl": "/brands/nuhanciam.webp",
+    "sourceUrl": "https://nuhanciam.com/cdn/shop/files/nuhanciam-logo-horizontal.png?v=1733314237&width=360"
+  },
+  {
+    "name": "Nuxe",
+    "slug": "nuxe",
+    "domain": "nuxe.com",
+    "logoUrl": "/brands/nuxe.svg",
+    "sourceUrl": "https://fr.nuxe.com/cdn/shop/files/logo.svg?v=1711105380&width=266"
+  },
+  {
+    "name": "Phyto",
+    "slug": "phyto",
+    "domain": "phyto.com",
+    "logoUrl": "/brands/phyto.ico",
+    "sourceUrl": "https://www.phyto.com/favicon/ph/favicon.ico"
+  },
+  {
+    "name": "Revox",
+    "slug": "revox",
+    "domain": "revoxb77.com",
+    "logoUrl": "/brands/revox.svg",
+    "sourceUrl": "https://www.revoxb77.com/cdn/shop/t/23/assets/revox-logo-help.svg?v=127858301217885579101796655660"
+  },
+  {
+    "name": "Rexona",
+    "slug": "rexona",
+    "domain": "rexona.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Rogé Cavaillès",
+    "slug": "roge-cavailles",
+    "domain": "rogecavailles.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Sensilis",
+    "slug": "sensilis",
+    "domain": "sensilis.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "SVR",
+    "slug": "svr",
+    "domain": "svr.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "The Ordinary",
+    "slug": "the-ordinary",
+    "domain": "theordinary.com",
+    "logoUrl": "/brands/the-ordinary.svg",
+    "sourceUrl": "https://theordinary.com/on/demandware.static/Sites-deciem-global-Site/-/default/dwad5802cf/images/brands-logo/theOrdinary-logo.svg"
+  },
+  {
+    "name": "Topface",
+    "slug": "topface",
+    "domain": "topface.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Uriage",
+    "slug": "uriage",
+    "domain": "uriage.com",
+    "logoUrl": "/brands/uriage.webp",
+    "sourceUrl": "https://www.uriage.com/assets/icons/Browser_Favicon_TransparentBlack_Desktop_128x128.png"
+  },
+  {
+    "name": "Vichy",
+    "slug": "vichy",
+    "domain": "vichy.com",
+    "logoUrl": "/brands/vichy.ico",
+    "sourceUrl": "https://www.vichy.com/include/images/favicon.ico"
+  },
+  {
+    "name": "Vita Nature",
+    "slug": "vita-nature",
+    "domain": "vitanature.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Vitis",
+    "slug": "vitis",
+    "domain": "dentaid.com",
+    "logoUrl": "/brands/vitis.svg",
+    "sourceUrl": "https://dentaid.com/_next/static/media/logoDentaid2.22b6731e.svg"
+  },
+  {
+    "name": "Yves Rocher",
+    "slug": "yves-rocher",
+    "domain": "yves-rocher.com",
+    "logoUrl": null,
+    "sourceUrl": null
+  },
+  {
+    "name": "Ziaja",
+    "slug": "ziaja",
+    "domain": "ziaja.com",
+    "logoUrl": "/brands/ziaja.png",
+    "sourceUrl": "https://ziaja.com/assets/favicon-16x16.png"
+  }
+]

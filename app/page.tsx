@@ -4,6 +4,8 @@ import { cacheLife } from "next/cache";
 import ProductCard, { type Product } from "@/components/ProductCard";
 import BrandsAndIconsSlider from "@/components/BrandsAndIconsSlider";
 import { getCatalogBrands } from "@/lib/brands";
+import { getBrandOptions } from "@/lib/brand-utils";
+import brandLogoManifest from "@/public/brands/manifest.json";
 import { supabase } from "@/lib/supabase";
 
 type SkinConcern = "acne" | "dry-skin";
@@ -229,7 +231,10 @@ export default async function HomePage({
           </section>
 
           <BrandsAndIconsSlider
-            brands={brandResult.brands}
+            brands={getBrandOptions([
+              ...brandResult.brands.map((brand) => brand.name),
+              ...brandLogoManifest.map((brand) => brand.name),
+            ])}
             products={result.products}
           />
         </>
