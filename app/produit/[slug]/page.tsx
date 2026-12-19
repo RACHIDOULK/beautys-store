@@ -2,9 +2,11 @@ import { cacheLife } from "next/cache";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Star, ShieldCheck, Truck, RotateCcw } from "lucide-react";
+import { Banknote, ShieldCheck, Sparkles, Star, Truck } from "lucide-react";
 import AddToCartButton from "@/components/AddToCartButton";
 import ProductImageGallery from "@/components/ProductImageGallery";
+import ProductDetailsAccordion from "@/components/ProductDetailsAccordion";
+import ProductCard, { type Product } from "@/components/ProductCard";
 import QuickOrderForm from "@/components/QuickOrderForm";
 import { supabase } from "@/lib/supabase";
 
@@ -12,7 +14,9 @@ const categorySlugs: Record<string, string> = {
   Soin: "soin",
   Maquillage: "maquillage",
   Cheveux: "cheveux",
-  Parfums: "parfums",
+  Parfums: "parfum",
+  "Corps & Bain": "corps-bain",
+  "Coffrets & Cadeaux": "bons-plans-cadeaux",
 };
 
 const siteUrl = "https://beautys.ma";
@@ -31,6 +35,9 @@ type ProductDetails = {
   category: string | null;
   description: string | null;
   is_bestseller: boolean;
+  sku?: string | null;
+  stock?: number | null;
+  status?: string | null;
 };
 
 type ProductPageProps = {
@@ -65,6 +72,44 @@ function getMainImage(product: ProductDetails): string {
     (image) => typeof image === "string" && image.length > 0,
   );
   return imageFromGallery || product.image_url || defaultImage;
+}
+
+function getCategoryHref(category: string | null): string | undefined {
+  if (!category) return undefined;
+  const root = Object.keys(categorySlugs).find(
+    (candidate) => category === candidate || category.startsWith(`${candidate} >`),
+  );
+  if (!root) return undefined;
+  return root === "Coffrets & Cadeaux"
+    ? "/bons-plans-cadeaux"
+    : `/categorie/${categorySlugs[root]}`;
+}
+
+async function getRelatedProducts(
+  productId: number,
+  category: string | null,
+): Promise<Product[]> {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
+
+  let query = supabase
+    .from("products")
+    .select("*")
+    .neq("id", productId)
+    .eq("status", "active");
+
+  if (category) query = query.eq("category", category);
+
+  const { data, error } = await query
+    .order("id", { ascending: false })
+    .limit(5)
+    .returns<Product[]>();
+
+  if (error) {
+    console.error("Could not load related products:", error.message);
+    return [];
+  }
+  return data ?? [];
 }
 
 export const instant = false;
@@ -142,10 +187,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const oldPrice = Number(product.old_price);
   const hasDiscount =
     Number.isFinite(oldPrice) && oldPrice > price;
-  const categorySlug =
-    typeof product.category === "string"
-      ? categorySlugs[product.category]
-      : undefined;
+  const categoryHref = getCategoryHref(product.category);
+  const relatedProducts = await getRelatedProducts(product.id, product.category);
   const productImages = Array.isArray(product.images)
     ? product.images.filter(
         (image: unknown): image is string =>
@@ -161,90 +204,142 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <nav
         aria-label="Fil d’Ariane"
-        className="mb-8 flex flex-wrap items-center gap-2 text-xs text-[#8C857E]"
+        className="mb-6 flex flex-wrap items-center gap-2 text-xs text-zinc-400"
       >
-        <Link href="/" className="transition hover:text-[#1F1F1F]">
+        <Link href="/" className="transition hover:text-zinc-900">
           Accueil
         </Link>
         <span aria-hidden="true">/</span>
-        {categorySlug && typeof product.category === "string" && (
+        {categoryHref && product.category && (
           <>
             <Link
-              href={`/categorie/${categorySlug}`}
-              className="transition hover:text-[#1F1F1F]"
+              href={categoryHref}
+              className="transition hover:text-zinc-900"
             >
-              {product.category}
+              {product.category.split(" > ")[0]}
             </Link>
             <span aria-hidden="true">/</span>
           </>
         )}
-        <span className="text-[#1F1F1F]">{product.name}</span>
+        <span className="truncate font-medium text-zinc-800">{product.name}</span>
       </nav>
 
-      <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-2 lg:gap-14">
-        <ProductImageGallery images={productImages} alt={product.name} />
+      <section className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
+        <div className="lg:col-span-7">
+          <ProductImageGallery images={productImages} alt={product.name} />
+        </div>
 
-        <div className="space-y-6">
-          <div>
-            {typeof product.brand === "string" && (
+        <div className="space-y-5 lg:col-span-5">
+          <div className="space-y-2">
+            {product.brand && (
               <Link
                 href={`/?brand=${encodeURIComponent(product.brand)}`}
-                className="text-xs font-semibold uppercase tracking-[0.18em] text-[#C58F99] hover:underline"
+                className="text-xs font-extrabold uppercase tracking-wider text-zinc-900 hover:underline"
               >
                 {product.brand}
               </Link>
             )}
-            <h1 className="mt-2 text-2xl font-normal leading-snug text-[#1F1F1F] sm:text-3xl">
+            <h1 className="text-2xl font-bold leading-tight text-zinc-900 sm:text-3xl">
               {product.name}
             </h1>
 
-            <div className="mt-4 flex items-baseline gap-3">
-              <span className="text-2xl font-semibold text-[#1F1F1F]">
-                {price.toFixed(2)} DH
-              </span>
-              {hasDiscount && (
-                <span className="text-sm text-[#9E9790] line-through">
-                  {oldPrice.toFixed(2)} DH
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">
+              {typeof product.rating === "number" && (
+                <div className="flex items-center gap-1.5">
+                  <div
+                    className="flex text-amber-500"
+                    aria-label={`Évaluation : ${product.rating} sur 5`}
+                  >
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star
+                        key={star}
+                        size={14}
+                        fill={star <= product.rating ? "currentColor" : "none"}
+                      />
+                    ))}
+                  </div>
+                  <span className="text-xs font-semibold text-zinc-800">
+                    {product.rating.toFixed(1)} / 5
+                  </span>
+                </div>
+              )}
+              {product.category && (
+                <span className="text-xs text-zinc-500">
+                  {product.category.split(" > ").at(-1)}
                 </span>
               )}
-              <span className="ml-auto rounded-full bg-emerald-50 px-2.5 py-1 text-xs text-emerald-700">
-                100% Authentique
-              </span>
             </div>
           </div>
 
-          {typeof product.rating === "number" && (
-            <div className="flex items-center gap-2">
-              <div
-                className="flex"
-                aria-label={`Évaluation : ${product.rating} sur 5`}
-              >
-                {[...Array(5)].map((_, index) => (
-                  <Star
-                    key={index}
-                    className={`h-4 w-4 ${
-                      index < product.rating
-                        ? "fill-[#e5b35d] text-[#e5b35d]"
-                        : "fill-gray-200 text-gray-200"
-                    }`}
-                    aria-hidden="true"
-                  />
-                ))}
-              </div>
-              <span className="text-sm text-[#8C857E]">
-                ({product.rating}.0)
-              </span>
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-baseline gap-3">
+              <p className="text-2xl font-extrabold text-[#9D2E6B]">
+                {price.toFixed(2)} DH
+              </p>
+              {hasDiscount && (
+                <p className="text-sm text-zinc-400 line-through">
+                  {oldPrice.toFixed(2)} DH
+                </p>
+              )}
             </div>
+            <p className="text-[11px] text-zinc-500">
+              Paiement en espèces à la livraison disponible
+            </p>
+          </div>
+
+          {product.description && (
+            <p className="text-sm leading-relaxed text-zinc-600">
+              {product.description}
+            </p>
           )}
 
-          <p className="border-y border-[#EAE6E1] py-6 text-sm leading-relaxed text-[#5A544E]">
-            {typeof product.description === "string" && product.description
-              ? product.description
-              : "Aucune description disponible pour ce produit."}
-          </p>
+          <div className="flex items-center gap-3 rounded-xl border border-[#F1D3E0] bg-[#F8E7EE]/70 p-3.5 text-xs">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#9D2E6B]">
+              <Sparkles size={17} />
+            </span>
+            <p className="leading-snug text-zinc-700">
+              <strong className="text-zinc-900">Beautys.ma :</strong> Livraison
+              partout au Maroc avec paiement à la livraison.
+            </p>
+          </div>
+
+          <div className="divide-y divide-zinc-100 rounded-xl border border-zinc-200 text-xs">
+            <div className="flex items-start gap-3 p-3.5">
+              <Truck size={17} className="mt-0.5 shrink-0 text-zinc-800" />
+              <div>
+                <p className="font-bold text-zinc-900">Livraison 24h-48h</p>
+                <p className="mt-0.5 text-[11px] text-zinc-500">
+                  Partout au Maroc
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-3.5">
+              <Banknote size={17} className="mt-0.5 shrink-0 text-zinc-800" />
+              <div>
+                <p className="font-bold text-zinc-900">
+                  Paiement à la livraison
+                </p>
+                <p className="mt-0.5 text-[11px] text-zinc-500">
+                  Payez en espèces à réception de votre commande
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 p-3.5">
+              <ShieldCheck
+                size={17}
+                className="mt-0.5 shrink-0 text-zinc-800"
+              />
+              <div>
+                <p className="font-bold text-zinc-900">Produit authentique</p>
+                <p className="mt-0.5 text-[11px] text-zinc-500">
+                  Marques officielles garanties
+                </p>
+              </div>
+            </div>
+          </div>
 
           <AddToCartButton
             product={{
@@ -252,37 +347,49 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               brand: product.brand,
               name: product.name,
               price,
-              image_url: product.image_url,
+              image_url: getMainImage(product),
               category: product.category,
               is_bestseller: product.is_bestseller === true,
             }}
             fullWidth
           />
 
-          <QuickOrderForm
-            product={{
-              id: product.id,
-              title: product.name,
-              price,
-            }}
-          />
+          <details className="rounded-xl border border-zinc-200 px-4">
+            <summary className="cursor-pointer py-3 text-sm font-semibold text-zinc-900">
+              Commander rapidement
+            </summary>
+            <div className="pb-4">
+              <QuickOrderForm
+                product={{
+                  id: product.id,
+                  title: product.name,
+                  price,
+                }}
+              />
+            </div>
+          </details>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="flex items-center gap-3 rounded-lg bg-[#FAF8F6] p-3 text-sm text-[#4A4A4A]">
-              <ShieldCheck className="h-5 w-5 text-[#C58F99]" />
-              <span>Produit authentique</span>
-            </div>
-            <div className="flex items-center gap-3 rounded-lg bg-[#FAF8F6] p-3 text-sm text-[#4A4A4A]">
-              <Truck className="h-5 w-5 text-[#C58F99]" />
-              <span>Livraison partout au Maroc</span>
-            </div>
-            <div className="flex items-center gap-3 rounded-lg bg-[#FAF8F6] p-3 text-sm text-[#4A4A4A]">
-              <RotateCcw className="h-5 w-5 text-[#C58F99]" />
-              <span>Paiement à la livraison</span>
-            </div>
-          </div>
+          <ProductDetailsAccordion
+            description={product.description ?? ""}
+            brand={product.brand}
+            category={product.category}
+            sku={product.sku ?? null}
+            stock={typeof product.stock === "number" ? product.stock : null}
+            status={product.status ?? null}
+          />
         </div>
-      </div>
+      </section>
+
+      {relatedProducts.length > 0 && (
+        <section className="mt-14 space-y-4">
+          <h2 className="text-lg font-bold text-zinc-900">Vous aimerez aussi</h2>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            {relatedProducts.map((relatedProduct) => (
+              <ProductCard key={relatedProduct.id} product={relatedProduct} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
