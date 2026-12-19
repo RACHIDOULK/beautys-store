@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { cacheLife } from "next/cache";
 import ProductCard, { type Product } from "@/components/ProductCard";
+import BrandsAndIconsSlider from "@/components/BrandsAndIconsSlider";
 import { supabase } from "@/lib/supabase";
 
 type SkinConcern = "acne" | "dry-skin";
@@ -219,6 +220,8 @@ export default async function HomePage({
               </article>
             ))}
           </section>
+
+          <BrandsAndIconsSlider products={result.products} />
         </>
       )}
 
