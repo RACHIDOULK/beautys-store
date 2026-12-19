@@ -9,6 +9,7 @@ import brandLogoManifest from "@/public/brands/manifest.json";
 import { supabase } from "@/lib/supabase";
 
 type SkinConcern = "acne" | "dry-skin";
+const hiddenBrandSlugs = new Set(["complemax", "vita-nature"]);
 
 type HomeProductsResult = {
   products: Product[];
@@ -234,7 +235,7 @@ export default async function HomePage({
             brands={getBrandOptions([
               ...brandResult.brands.map((brand) => brand.name),
               ...brandLogoManifest.map((brand) => brand.name),
-            ])}
+            ]).filter((brand) => !hiddenBrandSlugs.has(brand.slug))}
             products={result.products}
           />
         </>

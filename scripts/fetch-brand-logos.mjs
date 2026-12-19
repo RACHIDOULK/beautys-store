@@ -14,7 +14,6 @@ const BRANDS = [
   { name: "Centaurea", domain: "centaurea.fr" },
   { name: "CeraVe", domain: "cerave.com" },
   { name: "Cetaphil", domain: "cetaphil.com" },
-  { name: "Complemax", domain: "complemax.com" },
   { name: "Curaprox", domain: "curaprox.com" },
   { name: "Curasept", domain: "curasept.it" },
   { name: "Dermagor", domain: "dermagor.com" },
@@ -57,7 +56,6 @@ const BRANDS = [
   { name: "Topface", domain: "topface.com" },
   { name: "Uriage", domain: "uriage.com" },
   { name: "Vichy", domain: "vichy.com" },
-  { name: "Vita Nature", domain: "vitanature.com" },
   { name: "Vitis", domain: "dentaid.com" },
   { name: "Yves Rocher", domain: "yves-rocher.com" },
   { name: "Ziaja", domain: "ziaja.com" },
@@ -68,6 +66,34 @@ const PREFERRED_LOGOS = {
   cerave:
     "https://www.cerave.com/-/media/project/loreal/brand-sites/cerave/shared/baseline/cerave-logo-top.svg?rev=-1&w=0&hash=41C378B722C95406A0BEFDC141405349",
   "beautys-morocco": "https://beautys.ma/logo.png",
+};
+
+const PROVIDED_LOGOS = {
+  annafix: "https://parachezvous.ma/wp-content/uploads/2026/10/ANNAFIX-Maroc-prix.png",
+  bionuva: "https://bionuva.ma/cdn/shop/files/BIO_cbfaaf59-4ee5-43d2-b536-00cdd6400e1c.png?v=1770816569&width=90",
+  catrice: "https://melbournedrugs.com/wp-content/uploads/2022/08/Home_Client_Logo_1_Catrice.png",
+  centaurea: "https://centaurea.ma/assets/navbar-logo.png",
+  curasept: "https://curasept.com/wp-content/uploads/2023/03/curasept_25-years-header_logo_md.png.webp",
+  dermagor: "https://www.cosmetiquemedicale.ma/wp-content/uploads/2021/05/dermagor-logo.png",
+  dermalift: "https://dermalift.ma/wp-content/uploads/2023/12/logo.png",
+  dodie: "https://www.biostime-nosmarques.com/cdn/shop/files/Dodielogo.svg?v=1726842963&width=134",
+  dove: "https://assets.unileversolutions.com/v1/116206019.png?im=AspectCrop=(252,60)&resize=(252,60)",
+  eclin: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQj-f-qDgBNDV5y6J40RGvkojDqdIDRm0cvzk7AJWUHVvkJIG0NHS5Ivuw&s=10",
+  elgydium: "https://media-pierre-fabre.wedia-group.com/api/wedia/dam/transform/jbcyk9ugcxa5mxhecuc9oudsih/oc_logo_-elgydium?t=crop&width=1.000&height=1.000",
+  essence: "https://m.media-amazon.com/images/S/stores-image-uploads-eu-prod/4/AmazonStores/AE08WJ6YKNBMC/2157faa3269149c159218c13f96f7635.w4961.h2126.png",
+  "golden-rose": "https://shop.goldenrose.com.tr/Data/EditorFiles/goldenrose/Website-Logo/logo.png",
+  "johnson-s": "https://images.ctfassets.net/j62l7jj24jl8/6mSk9sPw99RvlHZM1ChQc2/29c4f9eac114de1d358764a219f444f8/johnsons_baby_logo.svg",
+  kin: "https://www.kin.es/wp-content/themes/kin/imagenes/home2022/logo.png",
+  manix: "https://www.manixshop.fr/cdn/shop/files/Logo_Manix_Header.png?v=1746786617&width=200",
+  miradent: "https://www.miradent.de/wp-content/uploads/miradent-Logo-RGB.jpg",
+  neutrogena: "https://images.ctfassets.net/3zfcttr0ztpr/7ygOmoGLu1IYoOxydBhL5O/1482710dc69a2b8bbd0b0452c63f4d49/ba82c4ab-4216-4bcd-a420-b274012e3a18_079f01a4-a34f-4b4b-9720-9b92fbb24523_Prev__1_.jpg",
+  rexona: "https://upload.wikimedia.org/wikipedia/commons/a/ab/Rexona_logo_2018.svg?utm_source=fr.wikipedia.org&utm_campaign=index&utm_content=original",
+  "roge-cavailles": "https://www.xn--cavaills-70a.fr/wp-content/themes/rc-theme-2022/assets/dist/images/logo-rogecavailles.png",
+  sensilis: "https://sensilis.ma/logo-coming-soon.png",
+  svr: "https://ma.svr.com/cdn/shop/files/logo-SVR.png?crop=center&height=103&v=1613537993&width=200",
+  topface: "https://topfaceofficial.com/cdn/shop/files/website-logo-black.png?height=70&v=1745481514",
+  "yves-rocher": "https://www.yves-rocher.ma/img/logo.svg",
+  flormar: "https://www.flormar.com/wp-content/uploads/2023/08/flormarlogo32x32.png",
 };
 
 const OUTPUT_DIR = path.join(process.cwd(), "public", "brands");
@@ -143,8 +169,39 @@ async function fetchLogo(url, domain) {
   }
 }
 
+async function fetchProvidedLogo(url) {
+  let parsedUrl;
+  try {
+    parsedUrl = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsedUrl.protocol !== "https:") return null;
+
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      const response = await fetchWithTimeout(parsedUrl.href);
+      if (!response.ok) continue;
+      const contentType = response.headers.get("content-type") ?? "";
+      const buffer = Buffer.from(await response.arrayBuffer());
+      if (buffer.length < 100 || buffer.length > 5_000_000) continue;
+      const extension = getImageExtension(contentType, response.url || parsedUrl.href, buffer);
+      if (!extension) continue;
+      return { buffer, extension, sourceUrl: response.url || parsedUrl.href, provided: true };
+    } catch {
+      // Retry provided URLs that temporarily fail or throttle requests.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+  }
+  return null;
+}
+
 async function findOfficialLogo(brand) {
   const slug = toSlug(brand.name);
+  const provided = PROVIDED_LOGOS[slug];
+  const providedResult = provided ? await fetchProvidedLogo(provided) : null;
+  if (providedResult) return providedResult;
+
   const preferred = PREFERRED_LOGOS[slug];
   const preferredResult = preferred ? await fetchLogo(preferred, brand.domain) : null;
   if (preferredResult) return preferredResult;
@@ -223,6 +280,19 @@ async function run() {
   }
 
   await Promise.all(Array.from({ length: 5 }, () => worker()));
+
+  for (const entry of manifest.filter((brand) => !brand.logoUrl && PROVIDED_LOGOS[brand.slug])) {
+    const retry = await fetchProvidedLogo(PROVIDED_LOGOS[entry.slug]);
+    if (!retry) continue;
+    const filename = `${entry.slug}${retry.extension}`;
+    fs.writeFileSync(path.join(OUTPUT_DIR, filename), retry.buffer);
+    entry.logoUrl = `/brands/${filename}`;
+    entry.sourceUrl = retry.sourceUrl;
+    downloaded += 1;
+    unavailable -= 1;
+    console.log(`Downloaded ${entry.name} from its provided image link on retry`);
+  }
+
   manifest.sort((a, b) => a.name.localeCompare(b.name));
 
   const manifestPath = path.join(OUTPUT_DIR, "manifest.json");

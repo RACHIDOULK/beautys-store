@@ -3,8 +3,8 @@
     "name": "ANNAFIX",
     "slug": "annafix",
     "domain": "annafix.com",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/annafix.png",
+    "sourceUrl": "https://parachezvous.ma/wp-content/uploads/2026/10/ANNAFIX-Maroc-prix.png"
   },
   {
     "name": "Avène",
@@ -45,8 +45,8 @@
     "name": "Bionuva",
     "slug": "bionuva",
     "domain": "bionuva.com",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/bionuva.webp",
+    "sourceUrl": "https://bionuva.ma/cdn/shop/files/BIO_cbfaaf59-4ee5-43d2-b536-00cdd6400e1c.png?v=1770816569&width=90"
   },
   {
     "name": "Camomilla",
@@ -59,8 +59,8 @@
     "name": "Catrice",
     "slug": "catrice",
     "domain": "catrice.eu",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/catrice.png",
+    "sourceUrl": "https://melbournedrugs.com/wp-content/uploads/2022/08/Home_Client_Logo_1_Catrice.png"
   },
   {
     "name": "Caudalie",
@@ -73,8 +73,8 @@
     "name": "Centaurea",
     "slug": "centaurea",
     "domain": "centaurea.fr",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/centaurea.png",
+    "sourceUrl": "https://centaurea.ma/assets/navbar-logo.png"
   },
   {
     "name": "CeraVe",
@@ -91,13 +91,6 @@
     "sourceUrl": "https://www.cetaphil.com/on/demandware.static/-/Library-Sites-RefArchSharedLibrary/default/dwe3c50d75/footer/cetaphil-brand-logo.svg"
   },
   {
-    "name": "Complemax",
-    "slug": "complemax",
-    "domain": "complemax.com",
-    "logoUrl": null,
-    "sourceUrl": null
-  },
-  {
     "name": "Curaprox",
     "slug": "curaprox",
     "domain": "curaprox.com",
@@ -108,36 +101,36 @@
     "name": "Curasept",
     "slug": "curasept",
     "domain": "curasept.it",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/curasept.webp",
+    "sourceUrl": "https://curasept.com/wp-content/uploads/2023/03/curasept_25-years-header_logo_md.png.webp"
   },
   {
     "name": "Dermagor",
     "slug": "dermagor",
     "domain": "dermagor.com",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/dermagor.png",
+    "sourceUrl": "https://www.cosmetiquemedicale.ma/wp-content/uploads/2021/05/dermagor-logo.png"
   },
   {
     "name": "Dermalift",
     "slug": "dermalift",
     "domain": "dermalift.com",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/dermalift.png",
+    "sourceUrl": "https://dermalift.ma/wp-content/uploads/2023/12/logo.png"
   },
   {
     "name": "Dodie",
     "slug": "dodie",
     "domain": "dodie.com",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/dodie.svg",
+    "sourceUrl": "https://www.biostime-nosmarques.com/cdn/shop/files/Dodielogo.svg?v=1726842963&width=134"
   },
   {
     "name": "Dove",
     "slug": "dove",
     "domain": "dove.com",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/dove.png",
+    "sourceUrl": "https://assets.unileversolutions.com/v1/116206019.png?im=AspectCrop=(252,60)&resize=(252,60)"
   },
   {
     "name": "Ducray",
@@ -150,8 +143,8 @@
     "name": "Eclin",
     "slug": "eclin",
     "domain": "eclin.com",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/eclin.png",
+    "sourceUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQj-f-qDgBNDV5y6J40RGvkojDqdIDRm0cvzk7AJWUHVvkJIG0NHS5Ivuw&s=10"
   },
   {
     "name": "Ecrinal",
@@ -164,15 +157,15 @@
     "name": "Elgydium",
     "slug": "elgydium",
     "domain": "elgydium.com",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/elgydium.webp",
+    "sourceUrl": "https://media-pierre-fabre.wedia-group.com/api/wedia/dam/transform/jbcyk9ugcxa5mxhecuc9oudsih/oc_logo_-elgydium?t=crop&width=1.000&height=1.000"
   },
   {
     "name": "Essence",
     "slug": "essence",
     "domain": "essence.eu",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/essence.png",
+    "sourceUrl": "https://m.media-amazon.com/images/S/stores-image-uploads-eu-prod/4/AmazonStores/AE08WJ6YKNBMC/2157faa3269149c159218c13f96f7635.w4961.h2126.png"
   },
   {
     "name": "Eucerin",
@@ -199,8 +192,8 @@
     "name": "Golden Rose",
     "slug": "golden-rose",
     "domain": "goldenrose.com.tr",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/golden-rose.png",
+    "sourceUrl": "https://shop.goldenrose.com.tr/Data/EditorFiles/goldenrose/Website-Logo/logo.png"
   },
   {
     "name": "GUM",
@@ -241,15 +234,15 @@
     "name": "Johnson's",
     "slug": "johnson-s",
     "domain": "johnsonsbaby.com",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/johnson-s.svg",
+    "sourceUrl": "https://images.ctfassets.net/j62l7jj24jl8/6mSk9sPw99RvlHZM1ChQc2/29c4f9eac114de1d358764a219f444f8/johnsons_baby_logo.svg"
   },
   {
     "name": "KIN",
     "slug": "kin",
     "domain": "kin.es",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/kin.png",
+    "sourceUrl": "https://www.kin.es/wp-content/themes/kin/imagenes/home2022/logo.png"
   },
   {
     "name": "Klorane",
@@ -276,15 +269,15 @@
     "name": "Manix",
     "slug": "manix",
     "domain": "manix.fr",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/manix.webp",
+    "sourceUrl": "https://www.manixshop.fr/cdn/shop/files/Logo_Manix_Header.png?v=1746786617&width=200"
   },
   {
     "name": "Miradent",
     "slug": "miradent",
     "domain": "miradent.com",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/miradent.jpg",
+    "sourceUrl": "https://www.miradent.de/wp-content/uploads/miradent-Logo-RGB.jpg"
   },
   {
     "name": "Mustela",
@@ -304,8 +297,8 @@
     "name": "Neutrogena",
     "slug": "neutrogena",
     "domain": "neutrogena.com",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/neutrogena.webp",
+    "sourceUrl": "https://images.ctfassets.net/3zfcttr0ztpr/7ygOmoGLu1IYoOxydBhL5O/1482710dc69a2b8bbd0b0452c63f4d49/ba82c4ab-4216-4bcd-a420-b274012e3a18_079f01a4-a34f-4b4b-9720-9b92fbb24523_Prev__1_.jpg"
   },
   {
     "name": "Nuhanciam",
@@ -339,29 +332,29 @@
     "name": "Rexona",
     "slug": "rexona",
     "domain": "rexona.com",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/rexona.svg",
+    "sourceUrl": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Rexona_logo_2018.svg?utm_source=fr.wikipedia.org&utm_campaign=index&utm_content=original"
   },
   {
     "name": "Rogé Cavaillès",
     "slug": "roge-cavailles",
     "domain": "rogecavailles.com",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/roge-cavailles.png",
+    "sourceUrl": "https://www.xn--cavaills-70a.fr/wp-content/themes/rc-theme-2022/assets/dist/images/logo-rogecavailles.png"
   },
   {
     "name": "Sensilis",
     "slug": "sensilis",
     "domain": "sensilis.com",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/sensilis.png",
+    "sourceUrl": "https://sensilis.ma/logo-coming-soon.png"
   },
   {
     "name": "SVR",
     "slug": "svr",
     "domain": "svr.com",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/svr.webp",
+    "sourceUrl": "https://ma.svr.com/cdn/shop/files/logo-SVR.png?crop=center&height=103&v=1613537993&width=200"
   },
   {
     "name": "The Ordinary",
@@ -374,8 +367,8 @@
     "name": "Topface",
     "slug": "topface",
     "domain": "topface.com",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/topface.webp",
+    "sourceUrl": "https://topfaceofficial.com/cdn/shop/files/website-logo-black.png?height=70&v=1745481514"
   },
   {
     "name": "Uriage",
@@ -392,13 +385,6 @@
     "sourceUrl": "https://www.vichy.com/include/images/favicon.ico"
   },
   {
-    "name": "Vita Nature",
-    "slug": "vita-nature",
-    "domain": "vitanature.com",
-    "logoUrl": null,
-    "sourceUrl": null
-  },
-  {
     "name": "Vitis",
     "slug": "vitis",
     "domain": "dentaid.com",
@@ -409,8 +395,8 @@
     "name": "Yves Rocher",
     "slug": "yves-rocher",
     "domain": "yves-rocher.com",
-    "logoUrl": null,
-    "sourceUrl": null
+    "logoUrl": "/brands/yves-rocher.svg",
+    "sourceUrl": "https://www.yves-rocher.ma/img/logo.svg"
   },
   {
     "name": "Ziaja",
