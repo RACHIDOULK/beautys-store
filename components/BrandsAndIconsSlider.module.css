@@ -2,7 +2,7 @@
   animation: brand-marquee 30s linear infinite;
 }
 
-.marquee:hover {
+.paused {
   animation-play-state: paused;
 }
 

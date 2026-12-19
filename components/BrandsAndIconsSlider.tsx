@@ -1,9 +1,9 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import ProductCard, { type Product } from "@/components/ProductCard";
 import type { BrandOption } from "@/lib/brand-utils";
 import brandLogoManifest from "@/public/brands/manifest.json";
@@ -65,12 +65,48 @@ export default function BrandsAndIconsSlider({
 }: BrandsAndIconsSliderProps) {
   const brandsTrack = useRef<HTMLDivElement>(null);
   const productsTrack = useRef<HTMLDivElement>(null);
-  const [paused, setPaused] = useState(false);
+  const dragState = useRef<{ startX: number; startScrollLeft: number; moved: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const [isDragging, setIsDragging] = useState(false);
   if (brands.length === 0 && products.length === 0) return null;
 
   const scroll = (track: HTMLDivElement | null, direction: -1 | 1) => {
     if (!track) return;
     track.scrollBy({ left: direction * Math.max(track.clientWidth * 0.8, 240), behavior: "smooth" });
+  };
+
+  const startBrandDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    const track = event.currentTarget;
+    dragState.current = {
+      startX: event.clientX,
+      startScrollLeft: track.scrollLeft,
+      moved: false,
+    };
+    const anchor = event.target instanceof Element ? event.target.closest("a") : null;
+    (anchor ?? track).setPointerCapture(event.pointerId);
+  };
+
+  const moveBrandDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const drag = dragState.current;
+    if (!drag) return;
+    const delta = event.clientX - drag.startX;
+    if (Math.abs(delta) > 4) {
+      drag.moved = true;
+      suppressClick.current = true;
+      setIsDragging(true);
+    }
+    if (drag.moved) event.currentTarget.scrollLeft = drag.startScrollLeft - delta;
+  };
+
+  const endBrandDrag = () => {
+    dragState.current = null;
+    setIsDragging(false);
+    if (suppressClick.current) {
+      window.setTimeout(() => {
+        suppressClick.current = false;
+      }, 0);
+    }
   };
 
   return (
@@ -82,12 +118,19 @@ export default function BrandsAndIconsSlider({
           </button>
           <div
             ref={brandsTrack}
-            onMouseEnter={() => setPaused(true)}
-            onMouseLeave={() => setPaused(false)}
-            onFocus={() => setPaused(true)}
-            className="flex-1 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            onPointerDown={startBrandDrag}
+            onPointerMove={moveBrandDrag}
+            onPointerUp={endBrandDrag}
+            onPointerCancel={endBrandDrag}
+            onClickCapture={(event) => {
+              if (!suppressClick.current) return;
+              event.preventDefault();
+              event.stopPropagation();
+              suppressClick.current = false;
+            }}
+            className={`flex-1 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${isDragging ? "cursor-grabbing" : "cursor-grab"} touch-pan-y select-none`}
           >
-            <div className={`flex w-max items-center gap-8 sm:gap-12 ${paused ? "" : styles.marquee}`}>
+            <div className={`flex w-max items-center gap-8 sm:gap-12 ${styles.marquee} ${isDragging ? styles.paused : ""}`}>
               {[...brands, ...brands].map((brand, index) => (
                 <BrandChip
                   key={`${brand.slug}-${index}`}
@@ -99,9 +142,6 @@ export default function BrandsAndIconsSlider({
           </div>
           <button type="button" onClick={() => scroll(brandsTrack.current, 1)} aria-label="Marques suivantes" className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 sm:flex">
             <ChevronRight size={17} />
-          </button>
-          <button type="button" onClick={() => setPaused((value) => !value)} aria-label={paused ? "Reprendre le défilement des marques" : "Mettre en pause le défilement des marques"} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-zinc-200 text-zinc-700">
-            {paused ? <Play size={14} /> : <Pause size={14} />}
           </button>
         </div>
       )}
