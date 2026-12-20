@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import Image from "next/image";
 import AddToCartButton from "@/components/AddToCartButton";
 import ProductFavoriteButton from "@/components/ProductFavoriteButton";
 import QuickOrderForm from "@/components/QuickOrderForm";
 import type { ProductFormat } from "@/lib/product-formats";
+import { useCart } from "@/context/CartContext";
 
 type ProductFormatPurchaseProps = {
   product: {
@@ -24,15 +25,48 @@ export default function ProductFormatPurchase({ product, formats }: ProductForma
   const availableDefault = formats.find((format) => format.inStock) ?? formats[0];
   const [selectedId, setSelectedId] = useState(availableDefault?.id ?? "");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [showStickyBar, setShowStickyBar] = useState(false);
+  const [stickyAdded, setStickyAdded] = useState(false);
+  const formatSelectorRef = useRef<HTMLDivElement>(null);
+  const { addToCart } = useCart();
   const selected = useMemo(
     () => formats.find((format) => format.id === selectedId) ?? availableDefault,
     [availableDefault, formats, selectedId],
   );
   const available = selected?.inStock === true;
 
+  useEffect(() => {
+    const handleScroll = () => setShowStickyBar(window.scrollY > 520);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!stickyAdded) return;
+    const timeoutId = window.setTimeout(() => setStickyAdded(false), 1400);
+    return () => window.clearTimeout(timeoutId);
+  }, [stickyAdded]);
+
+  const addSelectedToCart = () => {
+    if (!available || !selected) return;
+    addToCart({
+      ...product,
+      price: selected.priceDh,
+      formatId: selected.id,
+      formatLabel: selected.label,
+    });
+    setStickyAdded(true);
+  };
+
+  const openStickyFormatSelector = () => {
+    formatSelectorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setMenuOpen(true);
+  };
+
   return (
     <div className="space-y-3">
-      <div className="relative space-y-2 pt-1">
+      <div ref={formatSelectorRef} id="product-format-selector" className="relative space-y-2 pt-1">
         <p className="text-xs font-bold text-zinc-950">Ce produit existe en plusieurs formats :</p>
         <button
           type="button"
@@ -113,6 +147,48 @@ export default function ProductFormatPurchase({ product, formats }: ProductForma
           />
         </div>
       </details>
+      <div
+        aria-hidden={!showStickyBar}
+        className={`fixed inset-x-0 top-0 z-50 border-b border-zinc-200 bg-white shadow-sm transition-all duration-300 ${showStickyBar ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-full opacity-0"}`}
+      >
+        <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-zinc-100 bg-zinc-50 p-0.5 sm:h-11 sm:w-11">
+              <Image src={product.image_url} alt={product.name} width={44} height={44} className="h-full w-full object-contain" unoptimized />
+            </span>
+            <div className="hidden min-w-0 sm:block">
+              <p className="truncate text-xs font-extrabold uppercase tracking-wide text-zinc-950">{product.brand}</p>
+              <p className="hidden max-w-[280px] truncate text-xs text-zinc-700 lg:block lg:max-w-[380px]">{product.name}</p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-3 sm:gap-5">
+            <div className="hidden text-right md:block">
+              <p className="text-sm font-extrabold leading-tight text-[#B80028]">{selected?.priceDh.toFixed(2)} DH</p>
+              {typeof selected?.unitPriceDh === "number" && <p className="text-[11px] text-zinc-500">{selected.unitPriceDh.toFixed(2).replace(".", ",")} DH / 100ml</p>}
+            </div>
+            <button
+              type="button"
+              onClick={openStickyFormatSelector}
+              className="hidden h-11 min-w-[180px] cursor-pointer items-center justify-between gap-3 rounded-lg border border-zinc-300 bg-white px-3.5 transition-colors hover:border-zinc-900 sm:flex"
+            >
+              <span className="flex min-w-0 items-baseline gap-2 text-xs">
+                <span className="font-extrabold text-zinc-950">{selected?.label}</span>
+                {typeof selected?.unitPriceDh === "number" && <span className="truncate text-zinc-500">{selected.unitPriceDh.toFixed(2).replace(".", ",")} DH / 100ml</span>}
+              </span>
+              <ChevronRight size={15} className="shrink-0 text-zinc-700" />
+            </button>
+            <button
+              type="button"
+              onClick={addSelectedToCart}
+              disabled={!available}
+              className="h-11 cursor-pointer whitespace-nowrap rounded-lg bg-black px-5 text-xs font-bold text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:bg-zinc-400 sm:px-7 sm:text-sm"
+            >
+              {stickyAdded ? "✓ Ajouté" : "Ajouter au panier"}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
