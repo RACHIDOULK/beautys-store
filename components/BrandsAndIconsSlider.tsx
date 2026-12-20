@@ -138,7 +138,7 @@ export default function BrandsAndIconsSlider({
               event.stopPropagation();
               suppressClick.current = false;
             }}
-            className={`${styles.brandViewport} flex-1 overflow-x-auto py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${isDragging ? "cursor-grabbing" : "cursor-grab"} touch-pan-y select-none`}
+            className={`flex-1 overflow-x-auto py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${isDragging ? "cursor-grabbing" : "cursor-grab"} touch-pan-y select-none`}
           >
             <div className={`flex w-max ${styles.marquee} ${isDragging ? styles.paused : ""}`}>
               {[0, 1].map((copy) => (

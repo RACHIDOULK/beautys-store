@@ -1,20 +1,16 @@
-.brandViewport {
-  container-type: inline-size;
-}
-
 .brandChip {
-  width: calc((100cqi - 3rem) / 2);
+  width: calc((min(100vw, 1440px) - 5rem) / 2);
 }
 
-@container (min-width: 640px) {
+@media (min-width: 640px) {
   .brandChip {
-    width: calc((100cqi - 6rem) / 4);
+    width: calc((min(100vw, 1440px) - 9rem) / 4);
   }
 }
 
-@container (min-width: 1024px) {
+@media (min-width: 1024px) {
   .brandChip {
-    width: calc((100cqi - 9rem) / 6);
+    width: calc((min(100vw, 1440px) - 13rem) / 6);
   }
 }
 
