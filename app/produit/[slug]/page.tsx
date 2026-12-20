@@ -7,6 +7,8 @@ import AddToCartButton from "@/components/AddToCartButton";
 import ProductImageGallery from "@/components/ProductImageGallery";
 import ProductDetailsAccordion from "@/components/ProductDetailsAccordion";
 import ProductCard, { type Product } from "@/components/ProductCard";
+import ProductFavoriteButton from "@/components/ProductFavoriteButton";
+import ProductReviewSection from "@/components/ProductReviewSection";
 import QuickOrderForm from "@/components/QuickOrderForm";
 import { supabase } from "@/lib/supabase";
 
@@ -242,9 +244,15 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 {product.brand}
               </Link>
             )}
-            <h1 className="text-2xl font-bold leading-tight text-zinc-900 sm:text-3xl">
-              {product.name}
-            </h1>
+            <div className="flex items-start justify-between gap-3">
+              <h1 className="text-2xl font-bold leading-tight text-zinc-900 sm:text-3xl">
+                {product.name}
+              </h1>
+              <ProductFavoriteButton
+                productId={product.id}
+                productName={product.name}
+              />
+            </div>
 
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">
               {typeof product.rating === "number" && (
@@ -379,6 +387,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           />
         </div>
       </section>
+
+      <ProductReviewSection productId={product.id} />
 
       {relatedProducts.length > 0 && (
         <section className="mt-14 space-y-4">
