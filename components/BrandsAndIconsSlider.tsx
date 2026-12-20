@@ -140,12 +140,12 @@ export default function BrandsAndIconsSlider({
             }}
             className={`flex-1 overflow-x-auto py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${isDragging ? "cursor-grabbing" : "cursor-grab"} touch-pan-y select-none`}
           >
-            <div className={`${styles.marquee} ${isDragging ? styles.paused : ""}`}>
+            <div className={`flex w-max ${styles.marquee} ${isDragging ? styles.paused : ""}`}>
               {[0, 1].map((copy) => (
                 <div
                   key={copy}
                   aria-hidden={copy === 1 || undefined}
-                  className={styles.brandCopy}
+                  className="flex shrink-0 items-center gap-6 pr-6"
                 >
                   {brands.map((brand) => (
                     <BrandChip
