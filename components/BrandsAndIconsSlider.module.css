@@ -15,7 +15,7 @@
 }
 
 .marquee {
-  animation: brand-marquee 75s linear infinite;
+  animation: brand-marquee 120s linear infinite;
 }
 
 .paused {
