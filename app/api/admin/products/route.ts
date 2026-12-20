@@ -481,10 +481,63 @@ export async function PATCH(request: Request) {
   if (!authorization.authorized) return authorization.response;
 
   let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return errorResponse("بيانات الطلب غير صالحة.", 400);
+  const updateImageFiles: File[] = [];
+  let imageUpdate: { retained: string[]; added: string[] } | null = null;
+  if (request.headers.get("content-type")?.includes("multipart/form-data")) {
+    let formData: FormData;
+    try {
+      formData = await request.formData();
+    } catch {
+      return errorResponse("بيانات الطلب غير صالحة.", 400);
+    }
+    const text = (key: string) => {
+      const value = formData.get(key);
+      return typeof value === "string" ? value : null;
+    };
+    const jsonField = (key: string): unknown => {
+      const value = text(key);
+      if (value === null) return undefined;
+      try { return JSON.parse(value); } catch { return undefined; }
+    };
+    const retainedValue = jsonField("retained_images");
+    const addedValue = jsonField("image_urls");
+    const parseImageList = (value: unknown): string[] | null => {
+      if (!Array.isArray(value) || value.some((item) => typeof item !== "string")) return null;
+      const urls = value.map(parseImageUrl);
+      return urls.some((url) => url === null) ? null : urls as string[];
+    };
+    const retained = parseImageList(retainedValue);
+    const added = parseImageList(addedValue);
+    if (!retained || !added) return errorResponse("تحقق من روابط الصور.", 400);
+    imageUpdate = { retained, added };
+    const files = formData.getAll("new_images");
+    let totalSize = 0;
+    for (const file of files) {
+      if (typeof file === "string" || !imageExtensions[file.type] || file.size <= 0 || file.size > maxImageSizeBytes) {
+        return errorResponse("تحقق من ملفات الصور.", 400);
+      }
+      totalSize += file.size;
+      if (totalSize > maxTotalImageSizeBytes) return errorResponse("حجم الصور يتجاوز الحد المسموح.", 400);
+      updateImageFiles.push(file);
+    }
+    body = {
+      action: text("action"),
+      productId: Number(text("productId")),
+      brand: text("brand"), name: text("name"), sku: text("sku"),
+      stock: text("stock") === "" ? null : Number(text("stock")),
+      status: text("status"), price: Number(text("price")),
+      old_price: text("old_price") === "" ? null : Number(text("old_price")),
+      rating: Number(text("rating")), description: text("description"),
+      category: text("category"), is_bestseller: text("is_bestseller") === "true",
+      formats: jsonField("formats"), ingredients: text("ingredients"),
+      precautions_usage: text("precautions_usage"), usage_tips: text("usage_tips"),
+    };
+  } else {
+    try {
+      body = await request.json();
+    } catch {
+      return errorResponse("بيانات الطلب غير صالحة.", 400);
+    }
   }
 
   if (
@@ -502,6 +555,9 @@ export async function PATCH(request: Request) {
   );
 
   if (body.action === "update") {
+    if (imageUpdate && imageUpdate.retained.length + imageUpdate.added.length + updateImageFiles.length > maxProductImages) {
+      return errorResponse("يمكن إضافة 8 صور كحد أقصى.", 400);
+    }
     const fields = parseProductFields({
       ...body,
       is_bestseller: false,
@@ -524,7 +580,7 @@ export async function PATCH(request: Request) {
 
     const { data: existingProduct, error: lookupError } = await adminClient
       .from("products")
-      .select("id, is_bestseller, formats, ingredients, precautions_usage, usage_tips")
+      .select("id, is_bestseller, formats, ingredients, precautions_usage, usage_tips, images, image_url")
       .eq("id", body.productId)
       .maybeSingle();
 
@@ -544,14 +600,42 @@ export async function PATCH(request: Request) {
     if (!extras && !existingExtras) {
       return errorResponse("Données détaillées du produit invalides.", 500);
     }
+    const uploadedPaths: string[] = [];
+    let finalImages: string[] | undefined;
+    if (imageUpdate) {
+      const storage = adminClient.storage.from(imageBucket);
+      const uploadedUrls: string[] = [];
+      for (const file of updateImageFiles) {
+        const path = `products/${crypto.randomUUID()}.${imageExtensions[file.type]}`;
+        const { error: uploadError } = await storage.upload(path, file, {
+          cacheControl: "31536000", contentType: file.type, upsert: false,
+        });
+        if (uploadError) {
+          if (uploadedPaths.length) await storage.remove(uploadedPaths);
+          console.error("Admin API could not upload an edited product image:", uploadError.message);
+          return errorResponse("تعذر رفع صور المنتج.", 500);
+        }
+        uploadedPaths.push(path);
+        uploadedUrls.push(storage.getPublicUrl(path).data.publicUrl);
+      }
+      finalImages = [...imageUpdate.retained, ...imageUpdate.added, ...uploadedUrls];
+      if (finalImages.length === 0) return errorResponse("يجب أن يحتوي المنتج على صورة واحدة على الأقل.", 400);
+    }
+
     const { data: updatedProduct, error: updateError } = await adminClient
       .from("products")
-      .update({ ...fields, ...(extras ?? existingExtras), is_bestseller: isBestseller })
+      .update({
+        ...fields,
+        ...(extras ?? existingExtras),
+        is_bestseller: isBestseller,
+        ...(finalImages ? { images: finalImages, image_url: finalImages[0] } : {}),
+      })
       .eq("id", body.productId)
       .select(adminProductSelection)
       .single();
 
     if (updateError || !updatedProduct) {
+      if (uploadedPaths.length) await adminClient.storage.from(imageBucket).remove(uploadedPaths);
       if (updateError?.code === "23505") {
         return errorResponse("رمز SKU مستخدم لمنتج آخر.", 409);
       }

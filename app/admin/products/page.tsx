@@ -60,6 +60,8 @@ type ProductEditForm = {
   ingredients: string;
   precautions_usage: string;
   usage_tips: string;
+  images: string[];
+  image_urls: string;
 };
 
 type AdminTab = "bestsellers" | "products" | "add";
@@ -146,6 +148,8 @@ export default function AdminPage() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [editingProduct, setEditingProduct] = useState<AdminProduct | null>(null);
   const [editFormData, setEditFormData] = useState<ProductEditForm | null>(null);
+  const [editSelectedImages, setEditSelectedImages] = useState<File[]>([]);
+  const editImagesInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [formData, setFormData] = useState(initialFormData);
   const [formats, setFormats] = useState<ProductFormat[]>([]);
@@ -401,12 +405,31 @@ export default function AdminPage() {
     const oldPrice = editFormData.old_price.trim()
       ? Number(editFormData.old_price)
       : null;
+    const imageUrls = editFormData.image_urls
+      .split(/\r?\n/)
+      .map((url) => url.trim())
+      .filter(Boolean);
+    const allImageUrls = [...editFormData.images, ...imageUrls];
+    const validImageUrls = allImageUrls.every((value) => {
+      try {
+        const url = new URL(value);
+        return url.protocol === "http:" || url.protocol === "https:";
+      } catch {
+        return false;
+      }
+    });
+    const totalNewImageSize = editSelectedImages.reduce((total, image) => total + image.size, 0);
     if (
       !Number.isFinite(price) ||
       price <= 0 ||
       (stock !== null && (!Number.isSafeInteger(stock) || stock < 0)) ||
       editFormData.sku.trim().length > 100 ||
-      (oldPrice !== null && (!Number.isFinite(oldPrice) || oldPrice <= 0))
+      (oldPrice !== null && (!Number.isFinite(oldPrice) || oldPrice <= 0)) ||
+      !validImageUrls ||
+      allImageUrls.length + editSelectedImages.length > 8 ||
+      editSelectedImages.some((image) => image.size > 3 * 1024 * 1024) ||
+      totalNewImageSize > 4 * 1024 * 1024 ||
+      allImageUrls.length + editSelectedImages.length === 0
     ) {
       setMessage("تحقق من رمز SKU والمخزون والسعر والسعر القديم.");
       return;
@@ -420,31 +443,34 @@ export default function AdminPage() {
         return;
       }
 
+      const requestBody = new FormData();
+      requestBody.set("action", "update");
+      requestBody.set("productId", String(editingProduct.id));
+      requestBody.set("brand", editFormData.brand);
+      requestBody.set("name", editFormData.name);
+      requestBody.set("sku", editFormData.sku.trim());
+      requestBody.set("stock", stock === null ? "" : String(stock));
+      requestBody.set("status", editFormData.status);
+      requestBody.set("price", String(price));
+      requestBody.set("old_price", oldPrice === null ? "" : String(oldPrice));
+      requestBody.set("rating", String(editingProduct.rating));
+      requestBody.set("description", editFormData.description);
+      requestBody.set("category", editFormData.category);
+      requestBody.set("is_bestseller", String(editingProduct.is_bestseller));
+      requestBody.set("formats", JSON.stringify(editFormData.formats));
+      requestBody.set("ingredients", editFormData.ingredients);
+      requestBody.set("precautions_usage", editFormData.precautions_usage);
+      requestBody.set("usage_tips", editFormData.usage_tips);
+      requestBody.set("retained_images", JSON.stringify(editFormData.images));
+      requestBody.set("image_urls", JSON.stringify(imageUrls));
+      editSelectedImages.forEach((image) => requestBody.append("new_images", image));
+
       const response = await fetch("/api/admin/products", {
         method: "PATCH",
         headers: {
           Authorization: `Bearer ${session.access_token}`,
-          "Content-Type": "application/json",
         },
-        body: JSON.stringify({
-          action: "update",
-          productId: editingProduct.id,
-          brand: editFormData.brand,
-          name: editFormData.name,
-          sku: editFormData.sku.trim() || null,
-          stock,
-          status: editFormData.status,
-          price,
-          old_price: oldPrice,
-          rating: Number(editingProduct.rating),
-          description: editFormData.description,
-          category: editFormData.category,
-          is_bestseller: editingProduct.is_bestseller,
-          formats: editFormData.formats,
-          ingredients: editFormData.ingredients,
-          precautions_usage: editFormData.precautions_usage,
-          usage_tips: editFormData.usage_tips,
-        }),
+        body: requestBody,
       });
       const result = await response.json() as AdminApiResponse;
 
@@ -475,6 +501,7 @@ export default function AdminPage() {
       );
       setEditingProduct(null);
       setEditFormData(null);
+      setEditSelectedImages([]);
       setMessage(result.message ?? "تم تحديث بيانات المنتج بنجاح.");
     } catch {
       setMessage("تعذر الاتصال بخادم الإدارة.");
@@ -670,7 +697,10 @@ export default function AdminPage() {
       ingredients: product.ingredients ?? "",
       precautions_usage: product.precautions_usage ?? "",
       usage_tips: product.usage_tips ?? "",
+      images: (product.images?.length ? product.images : [product.image_url]).filter(Boolean),
+      image_urls: "",
     });
+    setEditSelectedImages([]);
     setMessage("");
   };
 
@@ -1114,6 +1144,60 @@ export default function AdminPage() {
                   />
                 </label>
               </div>
+              <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+                <h3 className="text-sm font-bold text-slate-900">Images du produit</h3>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {editFormData.images.map((url, index) => (
+                    <div key={`${url}-${index}`} className="relative rounded-lg border border-slate-200 p-2">
+                      <div className="relative h-24 overflow-hidden rounded bg-slate-50">
+                        <Image src={url} alt={`Image produit ${index + 1}`} fill sizes="120px" className="object-contain" unoptimized />
+                      </div>
+                      <p className="mt-1 truncate text-[10px] text-slate-500">Image {index + 1}</p>
+                      <button
+                        type="button"
+                        onClick={() => setEditFormData({
+                          ...editFormData,
+                          images: editFormData.images.filter((_, imageIndex) => imageIndex !== index),
+                        })}
+                        className="mt-1 text-xs font-semibold text-rose-600 hover:underline"
+                      >
+                        Supprimer
+                      </button>
+                    </div>
+                  ))}
+                </div>
+                <label className="block text-sm font-medium text-gray-700">
+                  Ajouter des liens d&apos;images (un lien par ligne)
+                  <textarea
+                    rows={3}
+                    value={editFormData.image_urls}
+                    onChange={(event) => setEditFormData({ ...editFormData, image_urls: event.target.value })}
+                    placeholder="https://exemple.com/image-1.jpg\nhttps://exemple.com/image-2.jpg"
+                    className="mt-1 w-full rounded-lg border px-4 py-2"
+                  />
+                </label>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700">
+                    Charger une ou plusieurs images
+                    <input
+                      ref={editImagesInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      multiple
+                      onChange={(event) => setEditSelectedImages(Array.from(event.currentTarget.files ?? []))}
+                      className="mt-1 block w-full rounded-lg border p-2 text-xs"
+                    />
+                  </label>
+                  <p className="mt-1 text-xs text-slate-500">
+                    Jusqu&apos;à 8 images au total, 3 Mo maximum par image et 4 Mo au total.
+                  </p>
+                  {editSelectedImages.length > 0 && (
+                    <p className="mt-1 text-xs text-slate-600">
+                      {editSelectedImages.length} nouvelle(s) image(s) sélectionnée(s)
+                    </p>
+                  )}
+                </div>
+              </section>
               <ProductFormatsEditor
                 formats={editFormData.formats}
                 onChange={(formats) => setEditFormData({ ...editFormData, formats })}
