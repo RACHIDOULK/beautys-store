@@ -96,6 +96,26 @@ const PROVIDED_LOGOS = {
   flormar: "https://www.flormar.com/wp-content/uploads/2023/08/flormarlogo32x32.png",
 };
 
+const PDF_LOGOS = {
+  balea: "https://editorial-content.dm-static.com/image/upload/fl_sanitize/content/rootpage-dm-shop-de-de/resource/blob/79186/9acc83e465d8632f82fb422a03293840/footer-dm-logo-mit-claim-bild-data.svg",
+  camomilla: "https://cdn-img.parapharmacie-et-medicament.com/client/840002/media/files/Bandeau-02-2026-CAMOMILLABLU-430-113310_2_1770219921.jpg.webp",
+  catrice: "https://1000logos.net/wp-content/uploads/2020/09/Catrice-Logo.png",
+  caudalie: "https://upload.wikimedia.org/wikipedia/commons/7/79/LOGO_CAUDALIE_PRUNE.png?utm_source=fr.wikipedia.org&utm_campaign=index&utm_content=original",
+  centaurea: "https://centaurea.ma/assets/navbar-logo.png",
+  cetaphil: "https://www.cetaphil.fr/on/demandware.static/-/Sites-Galderma-FR-Library/default/dwb6175af5/footer/cetaphil_logo_without_strapline.svg",
+  eclin: "https://novapara.ma/cdn/shop/collections/171a29ea90052c772d3840ee4ec33c34.png?v=1758783181",
+  heliocare: "https://www.remedimedispa.co.uk/images/remedy/Heliocare%20360%20Logo%20Full%20Colour.png",
+  isdin: "https://www.isdin.com/assets/img/logo_isdin.png?v=1498480878",
+  isispharma: "https://lamaisonpara.ma/cdn/shop/collections/logo_isispharma.webp?v=1778357042&width=720",
+  "la-roche-posay": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/La_Roche-Posay_%28brand%29.svg/1280px-La_Roche-Posay_%28brand%29.svg.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+  lierac: "https://fr.lierac.com/_nuxt/logo.DMo8HWNx.svg",
+  mustela: "https://thumb.wikimedia.org/wikipedia/fr/thumb/f/f4/Mustela.svg/3840px-Mustela.svg.png?utm_source=fr.wikipedia.org&utm_campaign=index&utm_content=thumbnail",
+  phyto: "https://fr.phyto.com/_nuxt/logo.DBjO9ez_.svg",
+  revox: "https://revoxb77.ma/wp-content/uploads/2023/03/58362225-E429-54B5-8C64D63976D1AA71-1024x712.png",
+  vichy: "https://www.vichy.ca/dw/image/v2/AATL_PRD/on/demandware.static/-/Sites-vichy-ca-Library/default/dwccdc31c3/images/logo.png",
+  ziaja: "https://en.ziaja.com/images/theme/logo-oliwka.svg?v0p2R2ENe",
+};
+
 const OUTPUT_DIR = path.join(process.cwd(), "public", "brands");
 const TIMEOUT_MS = 8000;
 const USER_AGENT = "Mozilla/5.0 (compatible; BeautysOfficialLogoFetcher/1.0)";
@@ -198,7 +218,7 @@ async function fetchProvidedLogo(url) {
 
 async function findOfficialLogo(brand) {
   const slug = toSlug(brand.name);
-  const provided = PROVIDED_LOGOS[slug];
+  const provided = PDF_LOGOS[slug] ?? PROVIDED_LOGOS[slug];
   const providedResult = provided ? await fetchProvidedLogo(provided) : null;
   if (providedResult) return providedResult;
 
@@ -250,14 +270,18 @@ async function findOfficialLogo(brand) {
 }
 
 async function run() {
-  const manifest = [];
+  let manifest = [];
+  const pdfOnly = process.argv.includes("--pdf-only");
+  const targetBrands = pdfOnly
+    ? BRANDS.filter((brand) => PDF_LOGOS[toSlug(brand.name)])
+    : BRANDS;
   let downloaded = 0;
   let unavailable = 0;
   let nextIndex = 0;
 
   async function worker() {
-    while (nextIndex < BRANDS.length) {
-      const brand = BRANDS[nextIndex++];
+    while (nextIndex < targetBrands.length) {
+      const brand = targetBrands[nextIndex++];
       const slug = toSlug(brand.name);
       const result = await findOfficialLogo(brand);
       let logoUrl = null;
@@ -281,8 +305,8 @@ async function run() {
 
   await Promise.all(Array.from({ length: 5 }, () => worker()));
 
-  for (const entry of manifest.filter((brand) => !brand.logoUrl && PROVIDED_LOGOS[brand.slug])) {
-    const retry = await fetchProvidedLogo(PROVIDED_LOGOS[entry.slug]);
+  for (const entry of manifest.filter((brand) => !brand.logoUrl && (PDF_LOGOS[brand.slug] || PROVIDED_LOGOS[brand.slug]))) {
+    const retry = await fetchProvidedLogo(PDF_LOGOS[entry.slug] ?? PROVIDED_LOGOS[entry.slug]);
     if (!retry) continue;
     const filename = `${entry.slug}${retry.extension}`;
     fs.writeFileSync(path.join(OUTPUT_DIR, filename), retry.buffer);
@@ -293,9 +317,15 @@ async function run() {
     console.log(`Downloaded ${entry.name} from its provided image link on retry`);
   }
 
-  manifest.sort((a, b) => a.name.localeCompare(b.name));
-
   const manifestPath = path.join(OUTPUT_DIR, "manifest.json");
+  if (pdfOnly && fs.existsSync(manifestPath)) {
+    const previousManifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+    const merged = new Map(previousManifest.map((brand) => [brand.slug, brand]));
+    for (const brand of manifest) merged.set(brand.slug, brand);
+    manifest = [...merged.values()];
+  }
+
+  manifest.sort((a, b) => a.name.localeCompare(b.name));
   if (fs.existsSync(manifestPath)) {
     try {
       const previousManifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
