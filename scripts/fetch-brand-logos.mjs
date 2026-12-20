@@ -120,11 +120,10 @@ const PDF_LOGOS = {
   ziaja: "https://en.ziaja.com/images/theme/logo-oliwka.svg?v0p2R2ENe",
 };
 
-const LATEST_PDF_LOGOS = {
-  essence: "https://gopinkish.com/wp-content/uploads/2023/04/pngwing.com-10.png",
-  eucerin: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRRgIdQF8N4uYyAzIricXsu3Bb9llthIyB5dsybKfTL3A&s=10",
-  filorga: "https://us.filorga.com/cdn/shop/files/Filorga_Logo-1200x628.jpg?v=1744407783&width=1200",
-  flormar: "https://upload.wikimedia.org/wikipedia/commons/8/84/Logo_Flormar_.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+const CURRENT_PDF_LOGOS = {
+  uriage: "https://res.cloudinary.com/dlotlvg9e/image/upload/v1790849911/atelier-magique/brands/9308d63272f4c479_czhqhk.jpg",
+  revox: "https://revoxb77.ma/wp-content/uploads/2023/03/58362225-E429-54B5-8C64D63976D1AA71-1024x712.png",
+  phyto: "https://fr.phyto.com/_nuxt/logo.DBjO9ez_.svg",
 };
 
 const OUTPUT_DIR = path.join(process.cwd(), "public", "brands");
@@ -229,7 +228,7 @@ async function fetchProvidedLogo(url) {
 
 async function findOfficialLogo(brand) {
   const slug = toSlug(brand.name);
-  const provided = LATEST_PDF_LOGOS[slug] ?? PDF_LOGOS[slug] ?? PROVIDED_LOGOS[slug];
+  const provided = CURRENT_PDF_LOGOS[slug] ?? PDF_LOGOS[slug] ?? PROVIDED_LOGOS[slug];
   const providedResult = provided ? await fetchProvidedLogo(provided) : null;
   if (providedResult) return providedResult;
 
@@ -284,7 +283,7 @@ async function run() {
   let manifest = [];
   const pdfOnly = process.argv.includes("--pdf-only");
   const targetBrands = pdfOnly
-    ? BRANDS.filter((brand) => LATEST_PDF_LOGOS[toSlug(brand.name)])
+    ? BRANDS.filter((brand) => CURRENT_PDF_LOGOS[toSlug(brand.name)])
     : BRANDS;
   let downloaded = 0;
   let unavailable = 0;
@@ -316,8 +315,8 @@ async function run() {
 
   await Promise.all(Array.from({ length: 5 }, () => worker()));
 
-  for (const entry of manifest.filter((brand) => !brand.logoUrl && (LATEST_PDF_LOGOS[brand.slug] || PDF_LOGOS[brand.slug] || PROVIDED_LOGOS[brand.slug]))) {
-    const retry = await fetchProvidedLogo(LATEST_PDF_LOGOS[entry.slug] ?? PDF_LOGOS[entry.slug] ?? PROVIDED_LOGOS[entry.slug]);
+  for (const entry of manifest.filter((brand) => !brand.logoUrl && (CURRENT_PDF_LOGOS[brand.slug] || PDF_LOGOS[brand.slug] || PROVIDED_LOGOS[brand.slug]))) {
+    const retry = await fetchProvidedLogo(CURRENT_PDF_LOGOS[entry.slug] ?? PDF_LOGOS[entry.slug] ?? PROVIDED_LOGOS[entry.slug]);
     if (!retry) continue;
     const filename = `${entry.slug}${retry.extension}`;
     fs.writeFileSync(path.join(OUTPUT_DIR, filename), retry.buffer);
