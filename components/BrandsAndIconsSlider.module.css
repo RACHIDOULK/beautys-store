@@ -1,21 +1,29 @@
 .brandChip {
-  width: calc((min(100vw, 1440px) - 5rem) / 2);
+  flex: 0 0 50%;
 }
 
 @media (min-width: 640px) {
   .brandChip {
-    width: calc((min(100vw, 1440px) - 9rem) / 4);
+    flex-basis: 25%;
   }
 }
 
 @media (min-width: 1024px) {
   .brandChip {
-    width: calc((min(100vw, 1440px) - 13rem) / 6);
+    flex-basis: 16.666667%;
   }
 }
 
 .marquee {
+  display: flex;
+  width: 200%;
   animation: brand-marquee 75s linear infinite;
+}
+
+.brandCopy {
+  display: flex;
+  flex: 0 0 50%;
+  align-items: center;
 }
 
 .paused {
