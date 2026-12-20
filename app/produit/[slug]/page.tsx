@@ -252,39 +252,27 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               </Link>
             )}
             <div className="flex items-start justify-between gap-3">
-              <h1 className="text-2xl font-bold leading-tight text-zinc-900 sm:text-3xl">
+              <h1 className="text-[22px] font-extrabold leading-snug text-zinc-950 sm:text-2xl">
                 {product.name}
               </h1>
-              <ProductFavoriteButton
-                productId={product.id}
-                productName={product.name}
-              />
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-1">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1 text-xs">
+              <Link href="#product-details" className="font-medium text-zinc-800 underline underline-offset-2 hover:text-zinc-950">
+                Voir la description
+              </Link>
               {typeof product.rating === "number" && (
-                <div className="flex items-center gap-1.5">
-                  <div
-                    className="flex text-amber-500"
-                    aria-label={`Évaluation : ${product.rating} sur 5`}
-                  >
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <Star
-                        key={star}
-                        size={14}
-                        fill={star <= product.rating ? "currentColor" : "none"}
-                      />
-                    ))}
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex text-black" aria-label={`Évaluation : ${product.rating} sur 5`}>
+                    <Star size={14} fill="#000000" />
                   </div>
-                  <span className="text-xs font-semibold text-zinc-800">
-                    {product.rating.toFixed(1)} / 5
+                  <span className="font-bold text-zinc-950">
+                    {product.rating.toFixed(1)}/5
                   </span>
+                  <Link href="#product-reviews-heading" className="text-zinc-600 underline hover:text-zinc-950">
+                    Voir les avis
+                  </Link>
                 </div>
-              )}
-              {product.category && (
-                <span className="text-xs text-zinc-500">
-                  {product.category.split(" > ").at(-1)}
-                </span>
               )}
             </div>
           </div>
@@ -370,18 +358,24 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             </div>
           </div>
 
-          {productFormats.length === 0 && <AddToCartButton
-            product={{
-              id: product.id,
-              brand: product.brand,
-              name: product.name,
-              price,
-              image_url: getMainImage(product),
-              category: product.category,
-              is_bestseller: product.is_bestseller === true,
-            }}
-            fullWidth
-          />}
+          {productFormats.length === 0 && (
+            <div className="flex items-center gap-2.5">
+              <AddToCartButton
+                product={{
+                  id: product.id,
+                  brand: product.brand,
+                  name: product.name,
+                  price,
+                  image_url: getMainImage(product),
+                  category: product.category,
+                  is_bestseller: product.is_bestseller === true,
+                }}
+                fullWidth
+                variant="product"
+              />
+              <ProductFavoriteButton productId={product.id} productName={product.name} />
+            </div>
+          )}
 
           {productFormats.length === 0 && <details className="rounded-xl border border-zinc-200 px-4">
             <summary className="cursor-pointer py-3 text-sm font-semibold text-zinc-900">
@@ -398,18 +392,20 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             </div>
           </details>}
 
-          <ProductDetailsAccordion
-            description={product.description ?? ""}
-            brand={product.brand}
-            category={product.category}
-            sku={product.sku ?? null}
-            stock={typeof product.stock === "number" ? product.stock : null}
-            status={product.status ?? null}
-            formats={product.formats ?? []}
-            ingredients={product.ingredients ?? ""}
-            precautionsUsage={product.precautions_usage ?? ""}
-            usageTips={product.usage_tips ?? ""}
-          />
+          <div id="product-details">
+            <ProductDetailsAccordion
+              description={product.description ?? ""}
+              brand={product.brand}
+              category={product.category}
+              sku={product.sku ?? null}
+              stock={typeof product.stock === "number" ? product.stock : null}
+              status={product.status ?? null}
+              formats={product.formats ?? []}
+              ingredients={product.ingredients ?? ""}
+              precautionsUsage={product.precautions_usage ?? ""}
+              usageTips={product.usage_tips ?? ""}
+            />
+          </div>
         </div>
       </section>
 
