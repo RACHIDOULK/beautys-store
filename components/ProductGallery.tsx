@@ -1,0 +1,93 @@
+"use client";
+
+import Image from "next/image";
+import { useMemo, useState } from "react";
+import { Play } from "lucide-react";
+
+export type GalleryMediaItem =
+  | { id: string; type: "image"; url: string; alt?: string }
+  | { id: string; type: "video"; url: string; posterUrl?: string; alt?: string };
+
+function getYouTubeEmbedUrl(rawUrl: string): string | null {
+  try {
+    const url = new URL(rawUrl);
+    const host = url.hostname.toLowerCase();
+    let id: string | null = null;
+    if (host === "youtu.be" || host === "www.youtu.be") {
+      id = url.pathname.split("/").filter(Boolean)[0] ?? null;
+    } else if (host === "youtube.com" || host === "www.youtube.com" || host === "m.youtube.com") {
+      id = url.searchParams.get("v");
+      if (!id && url.pathname.startsWith("/shorts/")) id = url.pathname.split("/")[2] ?? null;
+      if (!id && url.pathname.startsWith("/embed/")) id = url.pathname.split("/")[2] ?? null;
+    }
+    return id && /^[\w-]{11}$/.test(id)
+      ? `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0`
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function ProductGallery({
+  items,
+  productTitle,
+}: {
+  items: GalleryMediaItem[];
+  productTitle: string;
+}) {
+  const [activeIdx, setActiveIdx] = useState(0);
+  const activeItem = items[activeIdx] ?? items[0];
+  const youtubeEmbed = useMemo(
+    () => activeItem?.type === "video" ? getYouTubeEmbedUrl(activeItem.url) : null,
+    [activeItem],
+  );
+
+  if (!activeItem) return null;
+
+  return (
+    <div className="flex flex-col-reverse items-start gap-4 sm:flex-row sm:gap-6">
+      <div className="flex shrink-0 gap-2 overflow-x-auto pb-1 sm:w-14 sm:flex-col sm:overflow-x-hidden sm:overflow-y-auto sm:pb-0">
+        {items.map((item, index) => {
+          const active = index === activeIdx;
+          const thumbnail = item.type === "video"
+            ? item.posterUrl || items.find((media) => media.type === "image")?.url
+            : item.url;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setActiveIdx(index)}
+              aria-label={item.type === "video" ? `Lire la vidéo ${index + 1}` : `Afficher l’image ${index + 1}`}
+              aria-pressed={active}
+              className={`relative h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-[4px] bg-white p-0.5 transition-all ${active ? "border-2 border-black" : "border border-zinc-200 hover:border-zinc-400"}`}
+            >
+              {thumbnail ? <Image src={thumbnail} alt={item.alt || `${productTitle} ${index + 1}`} fill sizes="56px" className="rounded-[2px] object-cover" unoptimized /> : <span className="block h-full w-full bg-zinc-100" />}
+              {item.type === "video" && <span className="absolute inset-0 flex items-center justify-center bg-black/35"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/95 text-black shadow"><Play size={12} fill="currentColor" className="ml-0.5" /></span></span>}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex min-h-[380px] w-full min-w-0 flex-1 items-center justify-center bg-white p-4 sm:min-h-[540px] sm:p-8">
+        {activeItem.type === "video" ? (
+          youtubeEmbed ? (
+            <div className="aspect-video max-h-[500px] w-full overflow-hidden rounded-xl border border-zinc-200 bg-black">
+              <iframe
+                src={youtubeEmbed}
+                title={activeItem.alt || productTitle}
+                className="h-full w-full"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
+            </div>
+          ) : (
+            <video key={activeItem.url} src={activeItem.url} poster={activeItem.posterUrl} controls autoPlay playsInline preload="metadata" className="max-h-[500px] w-full rounded-xl bg-black object-contain" />
+          )
+        ) : (
+          <Image src={activeItem.url} alt={activeItem.alt || productTitle} width={900} height={900} className="max-h-[500px] w-auto object-contain transition-opacity duration-200" sizes="(max-width: 1024px) 100vw, 50vw" unoptimized priority />
+        )}
+      </div>
+    </div>
+  );
+}

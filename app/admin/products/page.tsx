@@ -33,6 +33,7 @@ type AdminProduct = {
   rating: number;
   image_url: string;
   images: string[] | null;
+  video_url: string | null;
   description: string | null;
   category: string | null;
   is_bestseller: boolean;
@@ -62,6 +63,7 @@ type ProductEditForm = {
   usage_tips: string;
   images: string[];
   image_urls: string;
+  video_url: string;
 };
 
 type AdminTab = "bestsellers" | "products" | "add";
@@ -75,6 +77,7 @@ const initialFormData = {
   old_price: "",
   rating: "5",
   image_url: "",
+  video_url: "",
   description: "",
   category: "Parfums",
   is_bestseller: false,
@@ -294,6 +297,7 @@ export default function AdminPage() {
       requestBody.set("old_price", formData.old_price);
       requestBody.set("rating", formData.rating);
       requestBody.set("image_url", formData.image_url);
+      requestBody.set("video_url", formData.video_url);
       requestBody.set("description", formData.description);
       requestBody.set("category", formData.category);
       requestBody.set("is_bestseller", String(formData.is_bestseller));
@@ -461,6 +465,7 @@ export default function AdminPage() {
       requestBody.set("ingredients", editFormData.ingredients);
       requestBody.set("precautions_usage", editFormData.precautions_usage);
       requestBody.set("usage_tips", editFormData.usage_tips);
+      requestBody.set("video_url", editFormData.video_url);
       requestBody.set("retained_images", JSON.stringify(editFormData.images));
       requestBody.set("image_urls", JSON.stringify(imageUrls));
       editSelectedImages.forEach((image) => requestBody.append("new_images", image));
@@ -699,6 +704,7 @@ export default function AdminPage() {
       usage_tips: product.usage_tips ?? "",
       images: (product.images?.length ? product.images : [product.image_url]).filter(Boolean),
       image_urls: "",
+      video_url: product.video_url ?? "",
     });
     setEditSelectedImages([]);
     setMessage("");
@@ -1198,6 +1204,17 @@ export default function AdminPage() {
                   )}
                 </div>
               </section>
+              <label className="block text-sm font-medium text-gray-700">
+                URL de la vidéo du produit (facultative)
+                <input
+                  type="url"
+                  maxLength={2048}
+                  value={editFormData.video_url}
+                  onChange={(event) => setEditFormData({ ...editFormData, video_url: event.target.value })}
+                  className="mt-1 w-full rounded-lg border px-4 py-2"
+                  placeholder="https://... (MP4, WebM ou YouTube)"
+                />
+              </label>
               <ProductFormatsEditor
                 formats={editFormData.formats}
                 onChange={(formats) => setEditFormData({ ...editFormData, formats })}
@@ -1680,6 +1697,18 @@ export default function AdminPage() {
                 />
               </label>
             </div>
+
+            <label className="block text-sm font-medium text-gray-700">
+              URL de la vidéo du produit (facultative)
+              <input
+                type="url"
+                maxLength={2048}
+                value={formData.video_url}
+                onChange={(event) => setFormData({ ...formData, video_url: event.target.value })}
+                className="mt-1 w-full rounded-lg border px-4 py-2"
+                placeholder="https://... (MP4, WebM ou YouTube)"
+              />
+            </label>
 
             <label className="block text-sm font-medium text-gray-700">
               Catégorie

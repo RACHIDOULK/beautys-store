@@ -4,7 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Banknote, ShieldCheck, Sparkles, Star, Truck } from "lucide-react";
 import AddToCartButton from "@/components/AddToCartButton";
-import ProductImageGallery from "@/components/ProductImageGallery";
+import ProductGallery, { type GalleryMediaItem } from "@/components/ProductGallery";
 import ProductDetailsAccordion from "@/components/ProductDetailsAccordion";
 import ProductCard, { type Product } from "@/components/ProductCard";
 import ProductFavoriteButton from "@/components/ProductFavoriteButton";
@@ -36,6 +36,7 @@ type ProductDetails = {
   rating: number;
   image_url: string;
   images: string[] | null;
+  video_url?: string | null;
   category: string | null;
   description: string | null;
   is_bestseller: boolean;
@@ -211,6 +212,21 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   ) {
     productImages.unshift(product.image_url);
   }
+  const mediaItems: GalleryMediaItem[] = productImages.map((url, index) => ({
+    id: `img-${index}`,
+    type: "image",
+    url,
+    alt: `${product.name} ${index + 1}`,
+  }));
+  if (product.video_url?.trim()) {
+    mediaItems.splice(Math.min(2, mediaItems.length), 0, {
+      id: "product-video",
+      type: "video",
+      url: product.video_url.trim(),
+      posterUrl: productImages[0],
+      alt: `${product.name} - vidéo`,
+    });
+  }
 
   return (
     <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
@@ -238,7 +254,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
       <section className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-7">
-          <ProductImageGallery images={productImages} alt={product.name} />
+          <ProductGallery items={mediaItems} productTitle={product.name} />
         </div>
 
         <div className="space-y-5 lg:col-span-5">

@@ -24,6 +24,7 @@ type ProductInput = ProductFields & {
   usage_tips: string;
   image_url: string;
   images: string[];
+  video_url: string | null;
 };
 
 type ProductExtras = Pick<ProductInput, "formats" | "ingredients" | "precautions_usage" | "usage_tips">;
@@ -180,6 +181,29 @@ function parseImageUrl(value: unknown): string | null {
   return null;
 }
 
+function parseOptionalVideoUrl(value: unknown): string | null | undefined {
+  if (value === undefined || value === null || value === "") return null;
+  if (typeof value !== "string") return undefined;
+  const parsed = parseImageUrl(value);
+  if (!parsed || parsed.length > 2048) return undefined;
+  try {
+    const url = new URL(parsed);
+    const host = url.hostname.toLowerCase();
+    const youtubeHost = [
+      "youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtu.be",
+    ].includes(host);
+    const youtubeId = host.includes("youtu.be")
+      ? url.pathname.split("/").filter(Boolean)[0]
+      : url.searchParams.get("v") ?? url.pathname.split("/").filter(Boolean).at(-1);
+    const directVideo = /\.(mp4|webm)$/i.test(url.pathname);
+    return directVideo || (youtubeHost && youtubeId && /^[\w-]{11}$/.test(youtubeId))
+      ? parsed
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function parseProduct(input: unknown): ProductInput | null {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     return null;
@@ -188,7 +212,8 @@ function parseProduct(input: unknown): ProductInput | null {
   const product = input as Record<string, unknown>;
   const fields = parseProductFields(product);
   const extras = parseProductExtras(product);
-  if (!fields || !extras) {
+  const videoUrl = parseOptionalVideoUrl(product.video_url);
+  if (!fields || !extras || videoUrl === undefined) {
     return null;
   }
 
@@ -219,6 +244,7 @@ function parseProduct(input: unknown): ProductInput | null {
     ...extras,
     image_url: images[0],
     images,
+    video_url: videoUrl,
   };
 }
 
@@ -227,6 +253,7 @@ function parseProductFormData(formData: FormData): {
   extras: ProductExtras;
   imageUrl: string | null;
   files: File[];
+  videoUrl: string | null;
 } | null {
   const oldPriceValue = formData.get("old_price");
   const bestsellerValue = formData.get("is_bestseller");
@@ -294,9 +321,11 @@ function parseProductFormData(formData: FormData): {
   }
 
   const imageUrl = parseImageUrl(formData.get("image_url"));
+  const videoUrl = parseOptionalVideoUrl(formData.get("video_url"));
+  if (videoUrl === undefined) return null;
   if (files.length === 0 && !imageUrl) return null;
 
-  return { fields, extras, imageUrl, files };
+  return { fields, extras, imageUrl, files, videoUrl };
 }
 
 function createAdminClient(supabaseUrl: string, serviceRoleKey: string) {
@@ -360,6 +389,7 @@ export async function POST(request: Request) {
   let product: ProductInput | null = null;
   let productFields: ProductFields | null = null;
   let productExtras: ProductExtras | null = null;
+  let productVideoUrl: string | null = null;
   let imageFiles: File[] = [];
   if (request.headers.get("content-type")?.includes("multipart/form-data")) {
     let formData: FormData;
@@ -375,12 +405,14 @@ export async function POST(request: Request) {
     }
     productFields = parsedForm.fields;
     productExtras = parsedForm.extras;
+    productVideoUrl = parsedForm.videoUrl;
     imageFiles = parsedForm.files;
     if (imageFiles.length === 0 && parsedForm.imageUrl) {
       product = parseProduct({
         ...productFields,
         ...productExtras,
         image_url: parsedForm.imageUrl,
+        video_url: parsedForm.videoUrl,
       });
     }
   } else {
@@ -435,6 +467,7 @@ export async function POST(request: Request) {
       ...(productExtras ?? { formats: [], ingredients: "", precautions_usage: "", usage_tips: "" }),
       image_url: imageUrls[0],
       images: imageUrls,
+      video_url: productVideoUrl,
     };
   }
 
@@ -531,6 +564,7 @@ export async function PATCH(request: Request) {
       category: text("category"), is_bestseller: text("is_bestseller") === "true",
       formats: jsonField("formats"), ingredients: text("ingredients"),
       precautions_usage: text("precautions_usage"), usage_tips: text("usage_tips"),
+      video_url: text("video_url"),
     };
   } else {
     try {
@@ -562,6 +596,9 @@ export async function PATCH(request: Request) {
       ...body,
       is_bestseller: false,
     });
+    const videoUrl = Object.prototype.hasOwnProperty.call(body, "video_url")
+      ? parseOptionalVideoUrl(body.video_url)
+      : null;
     const hasProductExtras = [
       "formats",
       "ingredients",
@@ -571,6 +608,7 @@ export async function PATCH(request: Request) {
     const extras = hasProductExtras ? parseProductExtras(body) : null;
     if (
       !fields ||
+      videoUrl === undefined ||
       (hasProductExtras && !extras) ||
       (body.is_bestseller !== undefined &&
         typeof body.is_bestseller !== "boolean")
@@ -628,6 +666,7 @@ export async function PATCH(request: Request) {
         ...fields,
         ...(extras ?? existingExtras),
         is_bestseller: isBestseller,
+        ...(Object.prototype.hasOwnProperty.call(body, "video_url") ? { video_url: videoUrl } : {}),
         ...(finalImages ? { images: finalImages, image_url: finalImages[0] } : {}),
       })
       .eq("id", body.productId)
