@@ -10,7 +10,7 @@
 
 @media (min-width: 1024px) {
   .brandChip {
-    width: calc((min(100vw, 1440px) - 13rem) / 6);
+    width: calc((min(100vw, 1440px) - 14.5rem) / 7);
   }
 }
 
