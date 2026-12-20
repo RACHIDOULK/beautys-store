@@ -149,7 +149,7 @@ export default function ProductFormatPurchase({ product, formats }: ProductForma
       </details>
       <div
         aria-hidden={!showStickyBar}
-        className={`fixed inset-x-0 top-0 z-50 border-b border-zinc-200 bg-white shadow-sm transition-all duration-300 ${showStickyBar ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-full opacity-0"}`}
+        className={`fixed inset-x-0 bottom-0 z-50 border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_14px_rgba(0,0,0,0.08)] transition-all duration-300 ${showStickyBar ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0"}`}
       >
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
