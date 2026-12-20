@@ -107,6 +107,9 @@ function getSkuLabel(product: AdminProduct): string {
 
 function getFrenchProductError(message?: string): string {
   const normalized = message?.toLowerCase() ?? "";
+  if (normalized.includes("migration sql")) {
+    return "La base Supabase doit être mise à jour avant l'ajout : exécutez la migration SQL des formats et informations produit.";
+  }
   if (normalized.includes("sku") || normalized.includes("رمز")) {
     return "Cette référence SKU est déjà utilisée ou invalide.";
   }
