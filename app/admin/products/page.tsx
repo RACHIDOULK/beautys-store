@@ -5,6 +5,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import AdminPageShell from "@/components/AdminPageShell";
+import ProductFormatsEditor from "@/components/admin/ProductFormatsEditor";
+import type { ProductFormat } from "@/lib/product-formats";
 import {
   PRODUCT_CATEGORY_GROUPS,
 } from "@/lib/product-categories";
@@ -34,6 +36,10 @@ type AdminProduct = {
   description: string | null;
   category: string | null;
   is_bestseller: boolean;
+  formats: ProductFormat[] | null;
+  ingredients: string | null;
+  precautions_usage: string | null;
+  usage_tips: string | null;
 };
 
 type ProductStatus = "active" | "low_stock" | "out_of_stock" | "draft";
@@ -135,6 +141,10 @@ export default function AdminPage() {
   const [editFormData, setEditFormData] = useState<ProductEditForm | null>(null);
   const router = useRouter();
   const [formData, setFormData] = useState(initialFormData);
+  const [formats, setFormats] = useState<ProductFormat[]>([]);
+  const [ingredients, setIngredients] = useState("");
+  const [precautionsUsage, setPrecautionsUsage] = useState("");
+  const [usageTips, setUsageTips] = useState("");
   const [message, setMessage] = useState("");
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
@@ -276,6 +286,10 @@ export default function AdminPage() {
       requestBody.set("description", formData.description);
       requestBody.set("category", formData.category);
       requestBody.set("is_bestseller", String(formData.is_bestseller));
+      requestBody.set("formats", JSON.stringify(formats));
+      requestBody.set("ingredients", ingredients);
+      requestBody.set("precautions_usage", precautionsUsage);
+      requestBody.set("usage_tips", usageTips);
       selectedImages.forEach((image) => requestBody.append("images", image));
 
       const response = await fetch("/api/admin/products", {
@@ -306,6 +320,10 @@ export default function AdminPage() {
         setProducts((currentProducts) => [...currentProducts, addedProduct]);
       }
       setFormData({ ...initialFormData });
+      setFormats([]);
+      setIngredients("");
+      setPrecautionsUsage("");
+      setUsageTips("");
       clearSelectedImages();
       setActiveTab("products");
     } catch {
@@ -1637,6 +1655,41 @@ export default function AdminPage() {
                 placeholder="Décrivez le produit…"
               />
             </label>
+
+            <ProductFormatsEditor formats={formats} onChange={setFormats} />
+
+            <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+              <h3 className="text-sm font-bold text-slate-900">
+                Informations détaillées
+              </h3>
+              <label className="block text-sm font-medium text-gray-700">
+                Conseils d&apos;utilisation
+                <textarea
+                  rows={3}
+                  value={usageTips}
+                  onChange={(event) => setUsageTips(event.target.value)}
+                  className="mt-1 w-full rounded-lg border px-4 py-2"
+                />
+              </label>
+              <label className="block text-sm font-medium text-gray-700">
+                Ingrédients
+                <textarea
+                  rows={3}
+                  value={ingredients}
+                  onChange={(event) => setIngredients(event.target.value)}
+                  className="mt-1 w-full rounded-lg border px-4 py-2"
+                />
+              </label>
+              <label className="block text-sm font-medium text-gray-700">
+                Précautions d&apos;usage
+                <textarea
+                  rows={2}
+                  value={precautionsUsage}
+                  onChange={(event) => setPrecautionsUsage(event.target.value)}
+                  className="mt-1 w-full rounded-lg border px-4 py-2"
+                />
+              </label>
+            </section>
 
             <div className="flex justify-end gap-2 pt-2">
               <button

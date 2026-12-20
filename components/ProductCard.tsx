@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Star, Heart } from "lucide-react";
 import AddToCartButton from "@/components/AddToCartButton";
 import { slugifyBrand } from "@/lib/brand-utils";
+import type { ProductFormat } from "@/lib/product-formats";
 
 export interface Product {
   id: number;
@@ -16,6 +17,7 @@ export interface Product {
   category: string | null;
   is_bestseller?: boolean;
   description?: string | null;
+  formats?: ProductFormat[] | null;
 }
 
 type ProductCardProps = {
@@ -101,6 +103,12 @@ export default function ProductCard({
               {name}
             </h3>
           </Link>
+
+          {product.formats && product.formats.length > 1 && (
+            <p className="mt-1 text-[10px] text-[#8C857E]">
+              Existe en {product.formats.length} formats
+            </p>
+          )}
 
           <div className="mt-2 flex items-center gap-1">
             <div className="flex" aria-label={`Évaluation : ${rating} sur 5`}>

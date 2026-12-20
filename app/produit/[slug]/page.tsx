@@ -10,7 +10,9 @@ import ProductCard, { type Product } from "@/components/ProductCard";
 import ProductFavoriteButton from "@/components/ProductFavoriteButton";
 import ProductReviewSection from "@/components/ProductReviewSection";
 import QuickOrderForm from "@/components/QuickOrderForm";
+import ProductFormatPurchase from "@/components/ProductFormatPurchase";
 import { supabase } from "@/lib/supabase";
+import type { ProductFormat } from "@/lib/product-formats";
 
 const categorySlugs: Record<string, string> = {
   Soin: "soin",
@@ -40,6 +42,10 @@ type ProductDetails = {
   sku?: string | null;
   stock?: number | null;
   status?: string | null;
+  formats?: ProductFormat[] | null;
+  ingredients?: string | null;
+  precautions_usage?: string | null;
+  usage_tips?: string | null;
 };
 
 type ProductPageProps = {
@@ -197,6 +203,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           typeof image === "string" && image.length > 0,
       )
     : [];
+  const productFormats = Array.isArray(product.formats) ? product.formats : [];
   if (
     typeof product.image_url === "string" &&
     product.image_url &&
@@ -282,7 +289,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             </div>
           </div>
 
-          <div className="space-y-1">
+          {productFormats.length === 0 && <div className="space-y-1">
             <div className="flex flex-wrap items-baseline gap-3">
               <p className="text-2xl font-extrabold text-[#9D2E6B]">
                 {price.toFixed(2)} DH
@@ -296,12 +303,26 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             <p className="text-[11px] text-zinc-500">
               Paiement en espèces à la livraison disponible
             </p>
-          </div>
+          </div>}
 
           {product.description && (
             <p className="text-sm leading-relaxed text-zinc-600">
               {product.description}
             </p>
+          )}
+
+          {productFormats.length > 0 && (
+            <ProductFormatPurchase
+              product={{
+                id: product.id,
+                brand: product.brand,
+                name: product.name,
+                image_url: getMainImage(product),
+                category: product.category,
+                is_bestseller: product.is_bestseller === true,
+              }}
+              formats={productFormats}
+            />
           )}
 
           <div className="flex items-center gap-3 rounded-xl border border-[#F1D3E0] bg-[#F8E7EE]/70 p-3.5 text-xs">
@@ -349,7 +370,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             </div>
           </div>
 
-          <AddToCartButton
+          {productFormats.length === 0 && <AddToCartButton
             product={{
               id: product.id,
               brand: product.brand,
@@ -360,9 +381,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               is_bestseller: product.is_bestseller === true,
             }}
             fullWidth
-          />
+          />}
 
-          <details className="rounded-xl border border-zinc-200 px-4">
+          {productFormats.length === 0 && <details className="rounded-xl border border-zinc-200 px-4">
             <summary className="cursor-pointer py-3 text-sm font-semibold text-zinc-900">
               Commander rapidement
             </summary>
@@ -375,7 +396,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 }}
               />
             </div>
-          </details>
+          </details>}
 
           <ProductDetailsAccordion
             description={product.description ?? ""}
@@ -384,6 +405,10 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             sku={product.sku ?? null}
             stock={typeof product.stock === "number" ? product.stock : null}
             status={product.status ?? null}
+            formats={product.formats ?? []}
+            ingredients={product.ingredients ?? ""}
+            precautionsUsage={product.precautions_usage ?? ""}
+            usageTips={product.usage_tips ?? ""}
           />
         </div>
       </section>

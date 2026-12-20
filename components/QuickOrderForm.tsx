@@ -12,6 +12,7 @@ type QuickOrderFormProps = {
     id: number;
     title: string;
     price: number;
+    formatId?: string;
   };
 };
 
@@ -76,7 +77,7 @@ export default function QuickOrderForm({ product }: QuickOrderFormProps) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          items: [{ id: product.id, quantity }],
+          items: [{ id: product.id, quantity, ...(product.formatId ? { formatId: product.formatId } : {}) }],
           customerName,
           phone,
           city,

@@ -17,6 +17,8 @@ export interface CartItem {
   image_url: string;
   category: string | null;
   is_bestseller: boolean;
+  formatId?: string;
+  formatLabel?: string;
   quantity: number;
 }
 
@@ -25,8 +27,8 @@ export type CartProduct = Omit<CartItem, "quantity">;
 type CartContextType = {
   cart: CartItem[];
   addToCart: (product: CartProduct) => void;
-  removeFromCart: (id: number) => void;
-  updateQuantity: (id: number, quantity: number) => void;
+  removeFromCart: (id: number, formatId?: string) => void;
+  updateQuantity: (id: number, quantity: number, formatId?: string) => void;
   clearCart: () => void;
   cartCount: number;
   cartTotal: number;
@@ -56,6 +58,8 @@ function isCartItem(value: unknown): value is CartItem {
     typeof item.image_url === "string" &&
     (item.category === null || typeof item.category === "string") &&
     typeof item.is_bestseller === "boolean" &&
+    (item.formatId === undefined || typeof item.formatId === "string") &&
+    (item.formatLabel === undefined || typeof item.formatLabel === "string") &&
     typeof item.quantity === "number" &&
     Number.isInteger(item.quantity) &&
     item.quantity >= 1 &&
@@ -152,10 +156,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addToCart = useCallback((product: CartProduct) => {
     updateCart((current) => {
-      const existing = current.find((item) => item.id === product.id);
+      const existing = current.find((item) =>
+        item.id === product.id && item.formatId === product.formatId,
+      );
       if (existing) {
         return current.map((item) =>
-          item.id === product.id
+          item.id === product.id && item.formatId === product.formatId
             ? { ...item, quantity: Math.min(99, item.quantity + 1) }
             : item,
         );
@@ -164,20 +170,22 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const removeFromCart = useCallback((id: number) => {
-    updateCart((current) => current.filter((item) => item.id !== id));
+  const removeFromCart = useCallback((id: number, formatId?: string) => {
+    updateCart((current) => current.filter((item) =>
+      item.id !== id || item.formatId !== formatId,
+    ));
   }, []);
 
-  const updateQuantity = useCallback((id: number, quantity: number) => {
+  const updateQuantity = useCallback((id: number, quantity: number, formatId?: string) => {
     if (!Number.isInteger(quantity)) return;
     if (quantity <= 0) {
-      removeFromCart(id);
+      removeFromCart(id, formatId);
       return;
     }
 
     updateCart((current) =>
       current.map((item) =>
-        item.id === id
+        item.id === id && item.formatId === formatId
           ? { ...item, quantity: Math.min(99, quantity) }
           : item,
       ),

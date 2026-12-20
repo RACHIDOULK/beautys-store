@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { authorizeAdmin, errorResponse } from "@/lib/admin-server";
 import { isProductCategory } from "@/lib/product-categories";
+import { parseProductFormats, type ProductFormat } from "@/lib/product-formats";
 
 type ProductFields = {
   brand: string;
@@ -17,14 +18,20 @@ type ProductFields = {
 };
 
 type ProductInput = ProductFields & {
+  formats: ProductFormat[];
+  ingredients: string;
+  precautions_usage: string;
+  usage_tips: string;
   image_url: string;
   images: string[];
 };
 
+type ProductExtras = Pick<ProductInput, "formats" | "ingredients" | "precautions_usage" | "usage_tips">;
+
 type ProductStatus = "active" | "low_stock" | "out_of_stock" | "draft";
 
 const adminProductSelection =
-  "id, brand, name, sku, stock, status, category, price, old_price, rating, image_url, images, description, is_bestseller, created_at";
+  "*";
 
 const imageExtensions: Record<string, string> = {
   "image/avif": "avif",
@@ -51,6 +58,25 @@ function normalizeProductStatus(
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseProductExtras(input: Record<string, unknown>): ProductExtras | null {
+  const formats = parseProductFormats(input.formats ?? []);
+  const ingredients = input.ingredients ?? "";
+  const precautionsUsage = input.precautions_usage ?? "";
+  const usageTips = input.usage_tips ?? "";
+  if (
+    !formats ||
+    typeof ingredients !== "string" || ingredients.length > 20000 ||
+    typeof precautionsUsage !== "string" || precautionsUsage.length > 10000 ||
+    typeof usageTips !== "string" || usageTips.length > 10000
+  ) return null;
+  return {
+    formats,
+    ingredients: ingredients.trim(),
+    precautions_usage: precautionsUsage.trim(),
+    usage_tips: usageTips.trim(),
+  };
 }
 
 function parseProductFields(input: unknown): ProductFields | null {
@@ -161,7 +187,8 @@ function parseProduct(input: unknown): ProductInput | null {
 
   const product = input as Record<string, unknown>;
   const fields = parseProductFields(product);
-  if (!fields) {
+  const extras = parseProductExtras(product);
+  if (!fields || !extras) {
     return null;
   }
 
@@ -189,6 +216,7 @@ function parseProduct(input: unknown): ProductInput | null {
 
   return {
     ...fields,
+    ...extras,
     image_url: images[0],
     images,
   };
@@ -196,6 +224,7 @@ function parseProduct(input: unknown): ProductInput | null {
 
 function parseProductFormData(formData: FormData): {
   fields: ProductFields;
+  extras: ProductExtras;
   imageUrl: string | null;
   files: File[];
 } | null {
@@ -227,6 +256,24 @@ function parseProductFormData(formData: FormData): {
   });
   if (!fields) return null;
 
+  let formatsPayload: unknown = [];
+  const rawFormats = formData.get("formats");
+  if (rawFormats !== null) {
+    if (typeof rawFormats !== "string") return null;
+    try {
+      formatsPayload = JSON.parse(rawFormats);
+    } catch {
+      return null;
+    }
+  }
+  const extras = parseProductExtras({
+    formats: formatsPayload,
+    ingredients: formData.get("ingredients") ?? "",
+    precautions_usage: formData.get("precautions_usage") ?? "",
+    usage_tips: formData.get("usage_tips") ?? "",
+  });
+  if (!extras) return null;
+
   const fileEntries = formData.getAll("images");
   if (fileEntries.length > maxProductImages) return null;
 
@@ -249,7 +296,7 @@ function parseProductFormData(formData: FormData): {
   const imageUrl = parseImageUrl(formData.get("image_url"));
   if (files.length === 0 && !imageUrl) return null;
 
-  return { fields, imageUrl, files };
+  return { fields, extras, imageUrl, files };
 }
 
 function createAdminClient(supabaseUrl: string, serviceRoleKey: string) {
@@ -312,6 +359,7 @@ export async function POST(request: Request) {
 
   let product: ProductInput | null = null;
   let productFields: ProductFields | null = null;
+  let productExtras: ProductExtras | null = null;
   let imageFiles: File[] = [];
   if (request.headers.get("content-type")?.includes("multipart/form-data")) {
     let formData: FormData;
@@ -326,10 +374,12 @@ export async function POST(request: Request) {
       return errorResponse("تحقق من بيانات المنتج والصور وأعد المحاولة.", 400);
     }
     productFields = parsedForm.fields;
+    productExtras = parsedForm.extras;
     imageFiles = parsedForm.files;
     if (imageFiles.length === 0 && parsedForm.imageUrl) {
       product = parseProduct({
         ...productFields,
+        ...productExtras,
         image_url: parsedForm.imageUrl,
       });
     }
@@ -382,6 +432,7 @@ export async function POST(request: Request) {
 
     product = {
       ...productFields,
+      ...(productExtras ?? { formats: [], ingredients: "", precautions_usage: "", usage_tips: "" }),
       image_url: imageUrls[0],
       images: imageUrls,
     };
@@ -409,6 +460,9 @@ export async function POST(request: Request) {
     console.error("Admin API could not insert a product:", error?.message ?? "No product returned.");
     if (error?.code === "23505") {
       return errorResponse("رمز SKU مستخدم لمنتج آخر.", 409);
+    }
+    if (error?.code === "42703") {
+      return errorResponse("Exécutez d'abord la migration SQL des formats et informations produit dans Supabase.", 503);
     }
     return errorResponse("تعذر إضافة المنتج. تحقق من قاعدة البيانات.", 500);
   }

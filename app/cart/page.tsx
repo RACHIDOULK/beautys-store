@@ -54,7 +54,7 @@ export default function CartPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          items: cart.map(({ id, quantity }) => ({ id, quantity })),
+          items: cart.map(({ id, quantity, formatId }) => ({ id, quantity, formatId })),
           customerName,
           phone,
           address,
@@ -135,7 +135,7 @@ export default function CartPage() {
         <div className="flex-1">
           <div className="border-t border-gray-200">
             {cart.map((item) => (
-              <div key={item.id} className="flex items-center gap-4 md:gap-6 border-b border-gray-200 py-6">
+              <div key={`${item.id}-${item.formatId ?? "default"}`} className="flex items-center gap-4 md:gap-6 border-b border-gray-200 py-6">
                 <div className="relative w-24 h-24 bg-gray-50 rounded-lg flex items-center justify-center p-2 shrink-0">
                   <Image
                     src={item.image_url}
@@ -150,6 +150,7 @@ export default function CartPage() {
                 <div className="flex-1">
                   <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{item.brand}</p>
                   <h3 className="font-medium text-gray-900 text-sm md:text-base">{item.name}</h3>
+                  {item.formatLabel && <p className="text-xs text-gray-500">Format : {item.formatLabel}</p>}
                   <p className="text-black font-bold mt-1 text-sm">{item.price} DH</p>
                 </div>
 
@@ -157,7 +158,7 @@ export default function CartPage() {
                   <button
                     type="button"
                     aria-label={`Diminuer la quantité de ${item.name}`}
-                    onClick={() => updateQuantity(item.id, item.quantity - 1)}
+                    onClick={() => updateQuantity(item.id, item.quantity - 1, item.formatId)}
                     className="px-3 py-1.5 text-gray-500 hover:text-black transition"
                   >
                     -
@@ -166,7 +167,7 @@ export default function CartPage() {
                   <button
                     type="button"
                     aria-label={`Augmenter la quantité de ${item.name}`}
-                    onClick={() => updateQuantity(item.id, item.quantity + 1)}
+                    onClick={() => updateQuantity(item.id, item.quantity + 1, item.formatId)}
                     className="px-3 py-1.5 text-gray-500 hover:text-black transition"
                   >
                     +
@@ -178,7 +179,7 @@ export default function CartPage() {
                 <button
                   type="button"
                   aria-label={`Supprimer ${item.name} du panier`}
-                  onClick={() => removeFromCart(item.id)}
+                  onClick={() => removeFromCart(item.id, item.formatId)}
                   className="text-gray-400 hover:text-red-500 transition ml-2"
                 >
                   <Trash2 className="w-5 h-5" strokeWidth={1.5} />

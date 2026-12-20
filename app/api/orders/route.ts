@@ -1,17 +1,20 @@
 import { createClient } from "@supabase/supabase-js";
 import { errorResponse } from "@/lib/admin-server";
 import { parseCoordinates } from "@/lib/order-tracking-geo";
+import { parseProductFormats, type ProductFormat } from "@/lib/product-formats";
 
 type CheckoutProduct = {
   id: number;
   name: string;
   price: number | string;
   is_bestseller: boolean;
+  formats: ProductFormat[] | null;
 };
 
 type CheckoutLine = {
   id: number;
   quantity: number;
+  formatId?: string;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -24,7 +27,7 @@ function parseCheckoutLines(value: unknown): CheckoutLine[] | null {
   }
 
   const lines: CheckoutLine[] = [];
-  const seenIds = new Set<number>();
+  const seenLines = new Set<string>();
 
   for (const lineValue of value) {
     if (
@@ -36,13 +39,17 @@ function parseCheckoutLines(value: unknown): CheckoutLine[] | null {
       !Number.isInteger(lineValue.quantity) ||
       lineValue.quantity < 1 ||
       lineValue.quantity > 99 ||
-      seenIds.has(lineValue.id)
+      (lineValue.formatId !== undefined &&
+        (typeof lineValue.formatId !== "string" || lineValue.formatId.length > 80))
     ) {
       return null;
     }
 
-    seenIds.add(lineValue.id);
-    lines.push({ id: lineValue.id, quantity: lineValue.quantity });
+    const formatId = typeof lineValue.formatId === "string" ? lineValue.formatId : undefined;
+    const key = `${lineValue.id}:${formatId ?? ""}`;
+    if (seenLines.has(key)) return null;
+    seenLines.add(key);
+    lines.push({ id: lineValue.id, quantity: lineValue.quantity, ...(formatId ? { formatId } : {}) });
   }
 
   return lines;
@@ -151,17 +158,26 @@ export async function POST(request: Request) {
       persistSession: false,
     },
   });
-  const { data: products, error: productsError } = await orderClient
+  let { data: products, error: productsError } = await orderClient
     .from("products")
-    .select("id, name, price, is_bestseller")
-    .in("id", lines.map((line) => line.id))
+    .select("id, name, price, is_bestseller, formats")
+    .in("id", [...new Set(lines.map((line) => line.id))])
     .returns<CheckoutProduct[]>();
+
+  if (productsError?.code === "42703") {
+    const fallback = await orderClient
+      .from("products")
+      .select("id, name, price, is_bestseller")
+      .in("id", [...new Set(lines.map((line) => line.id))]);
+    productsError = fallback.error;
+    products = (fallback.data ?? []).map((product) => ({ ...product, formats: [] }));
+  }
 
   if (productsError) {
     console.error("Order API could not fetch product prices:", productsError.message);
     return errorResponse("تعذر التحقق من أسعار المنتجات.", 500);
   }
-  if (!products || products.length !== lines.length) {
+  if (!products || products.length !== new Set(lines.map((line) => line.id)).size) {
     return errorResponse("أحد المنتجات لم يعد متاحاً. حدّث السلة ثم أعد المحاولة.", 400);
   }
 
@@ -177,14 +193,21 @@ export async function POST(request: Request) {
 
   for (const line of lines) {
     const product = productsById.get(line.id);
-    const price = product ? Number(product.price) : Number.NaN;
+    const productFormats = product ? parseProductFormats(product.formats ?? []) : null;
+    const selectedFormat = line.formatId
+      ? productFormats?.find((format) => format.id === line.formatId)
+      : null;
+    const price = line.formatId
+      ? selectedFormat?.priceDh ?? Number.NaN
+      : product ? Number(product.price) : Number.NaN;
     if (
       !product ||
       !Number.isFinite(price) ||
       price <= 0 ||
       typeof product.name !== "string" ||
       product.name.trim().length === 0 ||
-      typeof product.is_bestseller !== "boolean"
+      typeof product.is_bestseller !== "boolean" ||
+      (line.formatId !== undefined && (!selectedFormat || !selectedFormat.inStock))
     ) {
       console.error("Order API encountered invalid product pricing or promotion data.");
       return errorResponse("تعذر التحقق من بيانات أحد المنتجات.", 500);
@@ -194,7 +217,9 @@ export async function POST(request: Request) {
     subtotalCents += lineTotalCents;
     orderItems.push({
       product_id: product.id,
-      product_title: product.name,
+      product_title: selectedFormat
+        ? `${product.name} — ${selectedFormat.label}`
+        : product.name,
       quantity: line.quantity,
       unit_price: price,
     });
