@@ -37,20 +37,20 @@ function BrandChip({
       title={brand.name}
       tabIndex={decorative ? -1 : undefined}
       aria-hidden={decorative || undefined}
-      className="flex h-10 min-w-24 shrink-0 items-center justify-center opacity-75 transition-opacity hover:opacity-100"
+      className="flex h-16 min-w-32 shrink-0 items-center justify-center opacity-75 transition-opacity hover:opacity-100"
     >
       {logoUrl && !imageFailed ? (
         <Image
           src={logoUrl}
           alt={brand.name}
-          width={150}
-          height={48}
+          width={200}
+          height={64}
           unoptimized
           onError={() => setImageFailed(true)}
-          className="max-h-7 w-auto object-contain grayscale transition-all hover:grayscale-0"
+          className="max-h-10 w-auto object-contain grayscale transition-all hover:grayscale-0"
         />
       ) : (
-        <span className="whitespace-nowrap text-xs font-bold uppercase tracking-[0.12em] text-zinc-700 hover:text-zinc-950 sm:text-[13px]">
+        <span className="whitespace-nowrap text-sm font-bold uppercase tracking-[0.12em] text-zinc-700 hover:text-zinc-950 sm:text-base">
           {brand.name}
         </span>
       )}
@@ -90,7 +90,16 @@ export default function BrandsAndIconsSlider({
       suppressClick.current = true;
       setIsDragging(true);
     }
-    if (drag.moved) event.currentTarget.scrollLeft = drag.startScrollLeft - delta;
+    if (drag.moved) {
+      const track = event.currentTarget;
+      const marquee = track.firstElementChild as HTMLElement | null;
+      const firstCopy = marquee?.firstElementChild as HTMLElement | null;
+      const cycleWidth = firstCopy?.offsetWidth ?? track.scrollWidth / 2;
+      const targetScroll = drag.startScrollLeft - delta;
+      if (cycleWidth > 0) {
+        track.scrollLeft = ((targetScroll % cycleWidth) + cycleWidth) % cycleWidth;
+      }
+    }
   };
 
   const endBrandDrag = () => {
@@ -119,15 +128,23 @@ export default function BrandsAndIconsSlider({
               event.stopPropagation();
               suppressClick.current = false;
             }}
-            className={`flex-1 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${isDragging ? "cursor-grabbing" : "cursor-grab"} touch-pan-y select-none`}
+            className={`flex-1 overflow-x-auto py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${isDragging ? "cursor-grabbing" : "cursor-grab"} touch-pan-y select-none`}
           >
-            <div className={`flex w-max items-center gap-8 sm:gap-12 ${styles.marquee} ${isDragging ? styles.paused : ""}`}>
-              {[...brands, ...brands].map((brand, index) => (
-                <BrandChip
-                  key={`${brand.slug}-${index}`}
-                  brand={brand}
-                  decorative={index >= brands.length}
-                />
+            <div className={`flex w-max ${styles.marquee} ${isDragging ? styles.paused : ""}`}>
+              {[0, 1].map((copy) => (
+                <div
+                  key={copy}
+                  aria-hidden={copy === 1 || undefined}
+                  className="flex shrink-0 items-center gap-8 pr-8 sm:gap-12 sm:pr-12"
+                >
+                  {brands.map((brand) => (
+                    <BrandChip
+                      key={`${brand.slug}-${copy}`}
+                      brand={brand}
+                      decorative={copy === 1}
+                    />
+                  ))}
+                </div>
               ))}
             </div>
           </div>
@@ -141,7 +158,7 @@ export default function BrandsAndIconsSlider({
             {products.map((product) => (
               <div key={product.id} className="w-[245px] shrink-0 snap-start sm:w-[265px]">
                 <SephoraProductCard product={product} />
-                </div>
+              </div>
             ))}
           </div>
         </div>
