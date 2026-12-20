@@ -2,7 +2,6 @@
 
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import type { Product } from "@/components/ProductCard";
 import SephoraProductCard from "@/components/SephoraProductCard";
 import type { BrandOption } from "@/lib/brand-utils";
@@ -21,6 +20,16 @@ const BRAND_LOGOS = new Map(
   ),
 );
 
+function normalizeBrandName(name: string) {
+  return name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
 function BrandChip({
   brand,
   decorative = false,
@@ -29,7 +38,8 @@ function BrandChip({
   decorative?: boolean;
 }) {
   const [imageFailed, setImageFailed] = useState(false);
-  const logoUrl = BRAND_LOGOS.get(brand.slug);
+  const normalizedSlug = normalizeBrandName(brand.name);
+  const logoUrl = BRAND_LOGOS.get(brand.slug) ?? BRAND_LOGOS.get(normalizedSlug);
 
   return (
     <Link
@@ -40,12 +50,12 @@ function BrandChip({
       className="flex h-16 min-w-32 shrink-0 items-center justify-center opacity-75 transition-opacity hover:opacity-100"
     >
       {logoUrl && !imageFailed ? (
-        <Image
+        // Local brand assets need direct loading so a failed optimizer request cannot hide the logo.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
           src={logoUrl}
           alt={brand.name}
-          width={200}
-          height={64}
-          unoptimized
+          draggable={false}
           onError={() => setImageFailed(true)}
           className="max-h-10 w-auto object-contain grayscale transition-all hover:grayscale-0"
         />
