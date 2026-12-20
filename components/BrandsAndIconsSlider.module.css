@@ -1,3 +1,23 @@
+.brandViewport {
+  container-type: inline-size;
+}
+
+.brandChip {
+  width: calc((100cqi - 3rem) / 2);
+}
+
+@container (min-width: 640px) {
+  .brandChip {
+    width: calc((100cqi - 6rem) / 4);
+  }
+}
+
+@container (min-width: 1024px) {
+  .brandChip {
+    width: calc((100cqi - 9rem) / 6);
+  }
+}
+
 .marquee {
   animation: brand-marquee 75s linear infinite;
 }

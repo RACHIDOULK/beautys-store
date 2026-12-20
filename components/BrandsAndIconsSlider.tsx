@@ -47,7 +47,7 @@ function BrandChip({
       title={brand.name}
       tabIndex={decorative ? -1 : undefined}
       aria-hidden={decorative || undefined}
-      className="flex h-16 min-w-32 shrink-0 items-center justify-center opacity-75 transition-opacity hover:opacity-100"
+      className={`${styles.brandChip} flex h-16 shrink-0 items-center justify-center px-2 opacity-75 transition-opacity hover:opacity-100`}
     >
       {logoUrl && !imageFailed ? (
         // Local brand assets need direct loading so a failed optimizer request cannot hide the logo.
@@ -57,7 +57,7 @@ function BrandChip({
           alt={brand.name}
           draggable={false}
           onError={() => setImageFailed(true)}
-          className="max-h-10 w-auto object-contain grayscale transition-all hover:grayscale-0"
+          className="max-h-10 max-w-full object-contain grayscale transition-all hover:grayscale-0"
         />
       ) : (
         <span className="whitespace-nowrap text-sm font-bold uppercase tracking-[0.12em] text-zinc-700 hover:text-zinc-950 sm:text-base">
@@ -138,14 +138,14 @@ export default function BrandsAndIconsSlider({
               event.stopPropagation();
               suppressClick.current = false;
             }}
-            className={`flex-1 overflow-x-auto py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${isDragging ? "cursor-grabbing" : "cursor-grab"} touch-pan-y select-none`}
+            className={`${styles.brandViewport} flex-1 overflow-x-auto py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${isDragging ? "cursor-grabbing" : "cursor-grab"} touch-pan-y select-none`}
           >
             <div className={`flex w-max ${styles.marquee} ${isDragging ? styles.paused : ""}`}>
               {[0, 1].map((copy) => (
                 <div
                   key={copy}
                   aria-hidden={copy === 1 || undefined}
-                  className="flex shrink-0 items-center gap-8 pr-8 sm:gap-12 sm:pr-12"
+                  className="flex shrink-0 items-center gap-6 pr-6"
                 >
                   {brands.map((brand) => (
                     <BrandChip
