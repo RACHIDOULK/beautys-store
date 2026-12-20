@@ -56,6 +56,10 @@ type ProductEditForm = {
   old_price: string;
   description: string;
   category: string;
+  formats: ProductFormat[];
+  ingredients: string;
+  precautions_usage: string;
+  usage_tips: string;
 };
 
 type AdminTab = "bestsellers" | "products" | "add";
@@ -436,6 +440,10 @@ export default function AdminPage() {
           description: editFormData.description,
           category: editFormData.category,
           is_bestseller: editingProduct.is_bestseller,
+          formats: editFormData.formats,
+          ingredients: editFormData.ingredients,
+          precautions_usage: editFormData.precautions_usage,
+          usage_tips: editFormData.usage_tips,
         }),
       });
       const result = await response.json() as AdminApiResponse;
@@ -658,6 +666,10 @@ export default function AdminPage() {
         product.old_price === null ? "" : String(product.old_price),
       description: product.description ?? "",
       category: product.category ?? "",
+      formats: product.formats ?? [],
+      ingredients: product.ingredients ?? "",
+      precautions_usage: product.precautions_usage ?? "",
+      usage_tips: product.usage_tips ?? "",
     });
     setMessage("");
   };
@@ -1102,6 +1114,45 @@ export default function AdminPage() {
                   />
                 </label>
               </div>
+              <ProductFormatsEditor
+                formats={editFormData.formats}
+                onChange={(formats) => setEditFormData({ ...editFormData, formats })}
+              />
+              <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+                <h3 className="text-sm font-bold text-slate-900">
+                  Informations détaillées
+                </h3>
+                <label className="block text-sm font-medium text-gray-700">
+                  Conseils d&apos;utilisation
+                  <textarea
+                    rows={3}
+                    maxLength={10000}
+                    value={editFormData.usage_tips}
+                    onChange={(event) => setEditFormData({ ...editFormData, usage_tips: event.target.value })}
+                    className="mt-1 w-full rounded-lg border px-4 py-2"
+                  />
+                </label>
+                <label className="block text-sm font-medium text-gray-700">
+                  Ingrédients
+                  <textarea
+                    rows={3}
+                    maxLength={20000}
+                    value={editFormData.ingredients}
+                    onChange={(event) => setEditFormData({ ...editFormData, ingredients: event.target.value })}
+                    className="mt-1 w-full rounded-lg border px-4 py-2"
+                  />
+                </label>
+                <label className="block text-sm font-medium text-gray-700">
+                  Précautions d&apos;usage
+                  <textarea
+                    rows={2}
+                    maxLength={10000}
+                    value={editFormData.precautions_usage}
+                    onChange={(event) => setEditFormData({ ...editFormData, precautions_usage: event.target.value })}
+                    className="mt-1 w-full rounded-lg border px-4 py-2"
+                  />
+                </label>
+              </section>
               <div className="mt-5 flex flex-wrap gap-3">
                 <button
                   type="submit"

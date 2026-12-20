@@ -506,8 +506,16 @@ export async function PATCH(request: Request) {
       ...body,
       is_bestseller: false,
     });
+    const hasProductExtras = [
+      "formats",
+      "ingredients",
+      "precautions_usage",
+      "usage_tips",
+    ].some((key) => Object.prototype.hasOwnProperty.call(body, key));
+    const extras = hasProductExtras ? parseProductExtras(body) : null;
     if (
       !fields ||
+      (hasProductExtras && !extras) ||
       (body.is_bestseller !== undefined &&
         typeof body.is_bestseller !== "boolean")
     ) {
@@ -516,7 +524,7 @@ export async function PATCH(request: Request) {
 
     const { data: existingProduct, error: lookupError } = await adminClient
       .from("products")
-      .select("id, is_bestseller")
+      .select("id, is_bestseller, formats, ingredients, precautions_usage, usage_tips")
       .eq("id", body.productId)
       .maybeSingle();
 
@@ -532,9 +540,13 @@ export async function PATCH(request: Request) {
       typeof body.is_bestseller === "boolean"
         ? body.is_bestseller
         : existingProduct.is_bestseller === true;
+    const existingExtras = parseProductExtras(existingProduct);
+    if (!extras && !existingExtras) {
+      return errorResponse("Données détaillées du produit invalides.", 500);
+    }
     const { data: updatedProduct, error: updateError } = await adminClient
       .from("products")
-      .update({ ...fields, is_bestseller: isBestseller })
+      .update({ ...fields, ...(extras ?? existingExtras), is_bestseller: isBestseller })
       .eq("id", body.productId)
       .select(adminProductSelection)
       .single();
