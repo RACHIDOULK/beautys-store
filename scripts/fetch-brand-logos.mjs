@@ -121,6 +121,7 @@ const PDF_LOGOS = {
 };
 
 const CURRENT_PDF_LOGOS = {
+  naturalia: "https://www.naturalia.es/img/logo.svg",
   uriage: "https://res.cloudinary.com/dlotlvg9e/image/upload/v1790849911/atelier-magique/brands/9308d63272f4c479_czhqhk.jpg",
   revox: "https://revoxb77.ma/wp-content/uploads/2023/03/58362225-E429-54B5-8C64D63976D1AA71-1024x712.png",
   phyto: "https://fr.phyto.com/_nuxt/logo.DBjO9ez_.svg",
