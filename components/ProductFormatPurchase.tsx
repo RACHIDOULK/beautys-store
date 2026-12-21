@@ -80,7 +80,7 @@ export default function ProductFormatPurchase({ product, formats }: ProductForma
             </span>
             <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-xs">
               <span className="font-extrabold text-zinc-950">{selected?.label}</span>
-              {typeof selected?.unitPriceDh === "number" && <span className="text-zinc-500">{selected.unitPriceDh.toFixed(2).replace(".", ",")} DH / 100ml</span>}
+              {typeof selected?.unitPriceDh === "number" && <span className="text-zinc-500">{selected.unitPriceDh.toFixed(2).replace(".", ",")} DH / {selected.label}</span>}
             </span>
           </span>
           <ChevronRight size={18} className={`shrink-0 text-zinc-800 transition-transform ${menuOpen ? "rotate-90" : ""}`} />
@@ -98,7 +98,7 @@ export default function ProductFormatPurchase({ product, formats }: ProductForma
                 >
                   <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
                     <span className="font-extrabold text-zinc-950">{format.label}</span>
-                    {typeof format.unitPriceDh === "number" && <span className="text-zinc-500">{format.unitPriceDh.toFixed(2).replace(".", ",")} DH / 100ml</span>}
+                    {typeof format.unitPriceDh === "number" && <span className="text-zinc-500">{format.unitPriceDh.toFixed(2).replace(".", ",")} DH / {format.label}</span>}
                     {!format.inStock && <span className="text-rose-700">(Rupture)</span>}
                   </span>
                   <span className="shrink-0 font-bold text-zinc-950">{format.priceDh.toFixed(2)} DH</span>
@@ -114,7 +114,7 @@ export default function ProductFormatPurchase({ product, formats }: ProductForma
             {selected.priceDh.toFixed(2)} DH
           </p>
           {typeof selected.unitPriceDh === "number" && (
-            <p className="text-xs text-zinc-600">{selected.unitPriceDh.toFixed(2).replace(".", ",")} DH / 100ml</p>
+            <p className="text-xs text-zinc-600">{selected.unitPriceDh.toFixed(2).replace(".", ",")} DH / {selected.label}</p>
           )}
         </div>
       )}
@@ -165,7 +165,7 @@ export default function ProductFormatPurchase({ product, formats }: ProductForma
           <div className="flex shrink-0 items-center gap-3 sm:gap-5">
             <div className="hidden text-right md:block">
               <p className="text-sm font-extrabold leading-tight text-[#B80028]">{selected?.priceDh.toFixed(2)} DH</p>
-              {typeof selected?.unitPriceDh === "number" && <p className="text-[11px] text-zinc-500">{selected.unitPriceDh.toFixed(2).replace(".", ",")} DH / 100ml</p>}
+              {typeof selected?.unitPriceDh === "number" && <p className="text-[11px] text-zinc-500">{selected.unitPriceDh.toFixed(2).replace(".", ",")} DH / {selected.label}</p>}
             </div>
             <button
               type="button"
@@ -174,7 +174,7 @@ export default function ProductFormatPurchase({ product, formats }: ProductForma
             >
               <span className="flex min-w-0 items-baseline gap-2 text-xs">
                 <span className="font-extrabold text-zinc-950">{selected?.label}</span>
-                {typeof selected?.unitPriceDh === "number" && <span className="truncate text-zinc-500">{selected.unitPriceDh.toFixed(2).replace(".", ",")} DH / 100ml</span>}
+                {typeof selected?.unitPriceDh === "number" && <span className="truncate text-zinc-500">{selected.unitPriceDh.toFixed(2).replace(".", ",")} DH / {selected.label}</span>}
               </span>
               <ChevronRight size={15} className="shrink-0 text-zinc-700" />
             </button>
