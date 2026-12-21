@@ -8,6 +8,20 @@ type ProductFormatsEditorProps = {
   onChange: (next: ProductFormat[]) => void;
 };
 
+function getSizeInMilliliters(label: string): number | null {
+  const match = label.trim().toLowerCase().match(/^(\d+(?:[.,]\d+)?)\s*(ml|l)$/);
+  if (!match) return null;
+  const amount = Number(match[1].replace(",", "."));
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  return match[2] === "l" ? amount * 1000 : amount;
+}
+
+function getUnitPrice(priceDh: number, sizeLabel: string): number | undefined {
+  const sizeInMl = getSizeInMilliliters(sizeLabel);
+  if (!sizeInMl || !Number.isFinite(priceDh) || priceDh <= 0) return undefined;
+  return Number(((priceDh * 100) / sizeInMl).toFixed(2));
+}
+
 export default function ProductFormatsEditor({
   formats,
   onChange,
@@ -65,7 +79,14 @@ export default function ProductFormatsEditor({
                 list="product-format-content-sizes"
                 maxLength={80}
                 value={format.label}
-                onChange={(event) => updateFormat(format.id, { label: event.target.value })}
+                onChange={(event) => {
+                  const label = event.target.value;
+                  const unitPriceDh = getUnitPrice(format.priceDh, label);
+                  updateFormat(format.id, {
+                    label,
+                    ...(unitPriceDh === undefined ? {} : { unitPriceDh }),
+                  });
+                }}
                 placeholder="Contenance, ex. 100 ml"
                 className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-3 font-normal"
               />
@@ -88,7 +109,14 @@ export default function ProductFormatsEditor({
                 min="0.01"
                 step="0.01"
                 value={format.priceDh || ""}
-                onChange={(event) => updateFormat(format.id, { priceDh: Number(event.target.value) })}
+                onChange={(event) => {
+                  const priceDh = Number(event.target.value);
+                  const unitPriceDh = getUnitPrice(priceDh, format.label);
+                  updateFormat(format.id, {
+                    priceDh,
+                    ...(unitPriceDh === undefined ? {} : { unitPriceDh }),
+                  });
+                }}
                 className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-3 font-normal"
               />
             </label>
