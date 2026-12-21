@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useMemo, useState } from "react";
-import { Play } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Play, X, ZoomIn } from "lucide-react";
 
 export type GalleryMediaItem =
   | { id: string; type: "image"; url: string; alt?: string }
@@ -36,11 +36,21 @@ export default function ProductGallery({
   productTitle: string;
 }) {
   const [activeIdx, setActiveIdx] = useState(0);
+  const [zoomOpen, setZoomOpen] = useState(false);
   const activeItem = items[activeIdx] ?? items[0];
   const youtubeEmbed = useMemo(
     () => activeItem?.type === "video" ? getYouTubeEmbedUrl(activeItem.url) : null,
     [activeItem],
   );
+
+  useEffect(() => {
+    if (!zoomOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setZoomOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [zoomOpen]);
 
   if (!activeItem) return null;
 
@@ -85,9 +95,48 @@ export default function ProductGallery({
             <video key={activeItem.url} src={activeItem.url} poster={activeItem.posterUrl} controls autoPlay playsInline preload="metadata" className="max-h-[500px] w-full rounded-xl bg-black object-contain" />
           )
         ) : (
-          <Image src={activeItem.url} alt={activeItem.alt || productTitle} width={900} height={900} className="max-h-[500px] w-auto object-contain transition-opacity duration-200" sizes="(max-width: 1024px) 100vw, 50vw" unoptimized priority />
+          <button
+            type="button"
+            onClick={() => setZoomOpen(true)}
+            aria-label="Agrandir l’image du produit"
+            className="group relative flex max-h-[500px] max-w-full cursor-zoom-in items-center justify-center"
+          >
+            <Image src={activeItem.url} alt={activeItem.alt || productTitle} width={900} height={900} className="max-h-[500px] max-w-full w-auto object-contain transition-opacity duration-200" sizes="(max-width: 1024px) 100vw, 50vw" unoptimized priority />
+            <span className="absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full border border-zinc-200 bg-white/95 text-zinc-900 opacity-0 shadow-sm transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+              <ZoomIn size={18} />
+            </span>
+          </button>
         )}
       </div>
+      {zoomOpen && activeItem.type === "image" && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Image agrandie : ${productTitle}`}
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4 sm:p-8"
+          onClick={() => setZoomOpen(false)}
+        >
+          <button
+            type="button"
+            aria-label="Fermer l’image agrandie"
+            onClick={() => setZoomOpen(false)}
+            className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white text-zinc-900 shadow-lg"
+          >
+            <X size={22} />
+          </button>
+          <Image
+            src={activeItem.url}
+            alt={activeItem.alt || productTitle}
+            width={1600}
+            height={1600}
+            onClick={(event) => event.stopPropagation()}
+            className="max-h-full max-w-full cursor-zoom-out object-contain"
+            sizes="100vw"
+            unoptimized
+            priority
+          />
+        </div>
+      )}
     </div>
   );
 }

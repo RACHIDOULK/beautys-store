@@ -48,6 +48,11 @@ export default function ProductFormatsEditor({
       </header>
 
       <div className="space-y-3">
+        <datalist id="product-format-content-sizes">
+          {["1 L", "500 ml", "400 ml", "250 ml", "200 ml", "150 ml", "100 ml", "80 ml", "60 ml", "50 ml", "20 ml", "15 ml", "10 ml", "5 ml"].map((size) => (
+            <option key={size} value={size} />
+          ))}
+        </datalist>
         {formats.map((format, index) => (
           <div
             key={format.id}
@@ -57,10 +62,11 @@ export default function ProductFormatsEditor({
               Format #{index + 1}
               <input
                 required
+                list="product-format-content-sizes"
                 maxLength={80}
                 value={format.label}
                 onChange={(event) => updateFormat(format.id, { label: event.target.value })}
-                placeholder="Ex. 90 ml"
+                placeholder="Contenance, ex. 100 ml"
                 className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-3 font-normal"
               />
             </label>
