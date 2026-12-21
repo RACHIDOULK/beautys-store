@@ -113,7 +113,7 @@ export default function ProductGallery({
           role="dialog"
           aria-modal="true"
           aria-label={`Image agrandie : ${productTitle}`}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4 sm:p-8"
+          className="fixed inset-0 z-[70] flex flex-col items-center justify-center gap-4 bg-black/90 p-4 pb-6 sm:gap-5 sm:p-8"
           onClick={() => setZoomOpen(false)}
         >
           <button
@@ -124,17 +124,36 @@ export default function ProductGallery({
           >
             <X size={22} />
           </button>
-          <Image
-            src={activeItem.url}
-            alt={activeItem.alt || productTitle}
-            width={1600}
-            height={1600}
+          <div className="flex min-h-0 flex-1 items-center justify-center pt-10" onClick={(event) => event.stopPropagation()}>
+            <Image
+              src={activeItem.url}
+              alt={activeItem.alt || productTitle}
+              width={1600}
+              height={1600}
+              className="max-h-full max-w-full cursor-zoom-out object-contain"
+              sizes="100vw"
+              unoptimized
+              priority
+            />
+          </div>
+          <div
+            className="flex max-w-full shrink-0 items-center gap-2 overflow-x-auto rounded-xl bg-black/50 p-2"
+            aria-label="Toutes les images du produit"
             onClick={(event) => event.stopPropagation()}
-            className="max-h-full max-w-full cursor-zoom-out object-contain"
-            sizes="100vw"
-            unoptimized
-            priority
-          />
+          >
+            {items.map((item, index) => item.type === "image" ? (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={`Afficher l’image ${index + 1} agrandie`}
+                aria-pressed={index === activeIdx}
+                onClick={() => setActiveIdx(index)}
+                className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-md bg-white p-0.5 sm:h-16 sm:w-16 ${index === activeIdx ? "ring-2 ring-white" : "opacity-70 hover:opacity-100"}`}
+              >
+                <Image src={item.url} alt="" fill sizes="64px" className="object-contain" unoptimized />
+              </button>
+            ) : null)}
+          </div>
         </div>
       )}
     </div>
