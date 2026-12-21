@@ -6,11 +6,15 @@ import type { ProductFormat } from "@/lib/product-formats";
 type ProductFormatsEditorProps = {
   formats: ProductFormat[];
   onChange: (next: ProductFormat[]) => void;
+  imageFiles?: Record<string, File>;
+  onImageFileChange?: (formatId: string, file: File | null) => void;
 };
 
 export default function ProductFormatsEditor({
   formats,
   onChange,
+  imageFiles = {},
+  onImageFileChange,
 }: ProductFormatsEditorProps) {
   const addFormat = () =>
     onChange([
@@ -124,6 +128,29 @@ export default function ProductFormatsEditor({
                 <Trash2 size={15} />
               </button>
             </div>
+            <label className="text-xs font-semibold text-slate-700 sm:col-span-12">
+              Image spécifique à cette contenance (URL)
+              <input
+                type="url"
+                maxLength={2048}
+                value={format.imageUrl ?? ""}
+                onChange={(event) => updateFormat(format.id, {
+                  imageUrl: event.target.value.trim() || undefined,
+                })}
+                placeholder="https://..."
+                className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-3 font-normal"
+              />
+            </label>
+            <label className="text-xs font-semibold text-slate-700 sm:col-span-12">
+              Ou charger une image spécifique
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                onChange={(event) => onImageFileChange?.(format.id, event.currentTarget.files?.[0] ?? null)}
+                className="mt-1 block h-9 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 font-normal"
+              />
+              {imageFiles[format.id] && <span className="mt-1 block truncate text-[11px] text-slate-500">{imageFiles[format.id].name}</span>}
+            </label>
           </div>
         ))}
       </div>

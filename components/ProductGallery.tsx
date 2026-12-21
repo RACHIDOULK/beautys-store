@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { Play, X, ZoomIn } from "lucide-react";
+import { useProductImageSelection } from "@/components/ProductImageSelectionContext";
 
 export type GalleryMediaItem =
   | { id: string; type: "image"; url: string; alt?: string }
@@ -37,7 +38,12 @@ export default function ProductGallery({
 }) {
   const [activeIdx, setActiveIdx] = useState(0);
   const [zoomOpen, setZoomOpen] = useState(false);
-  const activeItem = items[activeIdx] ?? items[0];
+  const imageSelection = useProductImageSelection();
+  const selectedImageIndex = imageSelection?.selectedImageUrl
+    ? items.findIndex((item) => item.type === "image" && item.url === imageSelection.selectedImageUrl)
+    : -1;
+  const activeIndex = selectedImageIndex >= 0 ? selectedImageIndex : Math.min(activeIdx, Math.max(0, items.length - 1));
+  const activeItem = items[activeIndex] ?? items[0];
   const youtubeEmbed = useMemo(
     () => activeItem?.type === "video" ? getYouTubeEmbedUrl(activeItem.url) : null,
     [activeItem],
@@ -58,7 +64,7 @@ export default function ProductGallery({
     <div className="flex flex-col-reverse items-start gap-4 sm:flex-row sm:gap-6">
       <div className="flex shrink-0 gap-2 overflow-x-auto pb-1 sm:w-14 sm:flex-col sm:overflow-x-hidden sm:overflow-y-auto sm:pb-0">
         {items.map((item, index) => {
-          const active = index === activeIdx;
+          const active = index === activeIndex;
           const thumbnail = item.type === "video"
             ? item.posterUrl || items.find((media) => media.type === "image")?.url
             : item.url;
@@ -66,7 +72,10 @@ export default function ProductGallery({
             <button
               key={item.id}
               type="button"
-              onClick={() => setActiveIdx(index)}
+              onClick={() => {
+                setActiveIdx(index);
+                imageSelection?.setSelectedImageUrl(item.type === "image" ? item.url : null);
+              }}
               aria-label={item.type === "video" ? `Lire la vidéo ${index + 1}` : `Afficher l’image ${index + 1}`}
               aria-pressed={active}
               className={`relative h-14 w-14 shrink-0 cursor-pointer overflow-hidden rounded-[4px] bg-white p-0.5 transition-all ${active ? "border-2 border-black" : "border border-zinc-200 hover:border-zinc-400"}`}
@@ -146,9 +155,12 @@ export default function ProductGallery({
                 key={item.id}
                 type="button"
                 aria-label={`Afficher l’image ${index + 1} agrandie`}
-                aria-pressed={index === activeIdx}
-                onClick={() => setActiveIdx(index)}
-                className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-md bg-white p-0.5 sm:h-16 sm:w-16 ${index === activeIdx ? "ring-2 ring-white" : "opacity-70 hover:opacity-100"}`}
+                aria-pressed={index === activeIndex}
+                onClick={() => {
+                  setActiveIdx(index);
+                  imageSelection?.setSelectedImageUrl(item.url);
+                }}
+                className={`relative h-14 w-14 shrink-0 overflow-hidden rounded-md bg-white p-0.5 sm:h-16 sm:w-16 ${index === activeIndex ? "ring-2 ring-white" : "opacity-70 hover:opacity-100"}`}
               >
                 <Image src={item.url} alt="" fill sizes="64px" className="object-contain" unoptimized />
               </button>

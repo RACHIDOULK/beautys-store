@@ -254,6 +254,7 @@ function parseProductFormData(formData: FormData): {
   imageUrl: string | null;
   files: File[];
   videoUrl: string | null;
+  formatImageFiles: { formatId: string; file: File }[];
 } | null {
   const oldPriceValue = formData.get("old_price");
   const bestsellerValue = formData.get("is_bestseller");
@@ -320,12 +321,27 @@ function parseProductFormData(formData: FormData): {
     files.push(entry);
   }
 
+  const formatImageFiles: { formatId: string; file: File }[] = [];
+  for (const format of extras.formats) {
+    const entry = formData.get(`format_image_${format.id}`);
+    if (entry === null) continue;
+    if (
+      typeof entry === "string" ||
+      !imageExtensions[entry.type] ||
+      entry.size <= 0 ||
+      entry.size > maxImageSizeBytes
+    ) return null;
+    totalImageSize += entry.size;
+    if (totalImageSize > maxTotalImageSizeBytes) return null;
+    formatImageFiles.push({ formatId: format.id, file: entry });
+  }
+
   const imageUrl = parseImageUrl(formData.get("image_url"));
   const videoUrl = parseOptionalVideoUrl(formData.get("video_url"));
   if (videoUrl === undefined) return null;
   if (files.length === 0 && !imageUrl) return null;
 
-  return { fields, extras, imageUrl, files, videoUrl };
+  return { fields, extras, imageUrl, files, videoUrl, formatImageFiles };
 }
 
 function createAdminClient(supabaseUrl: string, serviceRoleKey: string) {
@@ -336,6 +352,31 @@ function createAdminClient(supabaseUrl: string, serviceRoleKey: string) {
       persistSession: false,
     },
   });
+}
+
+async function uploadFormatImages(
+  adminClient: ReturnType<typeof createAdminClient>,
+  files: { formatId: string; file: File }[],
+): Promise<{ urls: Map<string, string>; paths: string[] } | null> {
+  const storage = adminClient.storage.from(imageBucket);
+  const urls = new Map<string, string>();
+  const paths: string[] = [];
+  for (const { formatId, file } of files) {
+    const path = `products/${crypto.randomUUID()}.${imageExtensions[file.type]}`;
+    const { error } = await storage.upload(path, file, {
+      cacheControl: "31536000",
+      contentType: file.type,
+      upsert: false,
+    });
+    if (error) {
+      if (paths.length) await storage.remove(paths);
+      console.error("Admin API could not upload a product format image:", error.message);
+      return null;
+    }
+    paths.push(path);
+    urls.set(formatId, storage.getPublicUrl(path).data.publicUrl);
+  }
+  return { urls, paths };
 }
 
 export async function GET(request: Request) {
@@ -391,6 +432,7 @@ export async function POST(request: Request) {
   let productExtras: ProductExtras | null = null;
   let productVideoUrl: string | null = null;
   let imageFiles: File[] = [];
+  let formatImageFiles: { formatId: string; file: File }[] = [];
   if (request.headers.get("content-type")?.includes("multipart/form-data")) {
     let formData: FormData;
     try {
@@ -407,6 +449,7 @@ export async function POST(request: Request) {
     productExtras = parsedForm.extras;
     productVideoUrl = parsedForm.videoUrl;
     imageFiles = parsedForm.files;
+    formatImageFiles = parsedForm.formatImageFiles;
     if (imageFiles.length === 0 && parsedForm.imageUrl) {
       product = parseProduct({
         ...productFields,
@@ -471,6 +514,24 @@ export async function POST(request: Request) {
     };
   }
 
+  let formatImagePaths: string[] = [];
+  if (formatImageFiles.length > 0 && productExtras) {
+    const uploaded = await uploadFormatImages(adminClient, formatImageFiles);
+    if (!uploaded) {
+      if (uploadedPaths.length) await adminClient.storage.from(imageBucket).remove(uploadedPaths);
+      return errorResponse("تعذر رفع صورة إحدى الصيغ.", 500);
+    }
+    formatImagePaths = uploaded.paths;
+    productExtras = {
+      ...productExtras,
+      formats: productExtras.formats.map((format) => ({
+        ...format,
+        ...(uploaded.urls.has(format.id) ? { imageUrl: uploaded.urls.get(format.id) } : {}),
+      })),
+    };
+    if (product) product = { ...product, ...productExtras };
+  }
+
   if (!product) {
     return errorResponse("تحقق من بيانات المنتج وأعد المحاولة.", 400);
   }
@@ -482,10 +543,10 @@ export async function POST(request: Request) {
     .single();
 
   if (error || !createdProduct) {
-    if (uploadedPaths.length > 0) {
+    if (uploadedPaths.length > 0 || formatImagePaths.length > 0) {
       const { error: cleanupError } = await adminClient.storage
         .from(imageBucket)
-        .remove(uploadedPaths);
+        .remove([...uploadedPaths, ...formatImagePaths]);
       if (cleanupError) {
         console.error("Admin API could not clean up uploaded product images:", cleanupError.message);
       }
@@ -515,6 +576,7 @@ export async function PATCH(request: Request) {
 
   let body: unknown;
   const updateImageFiles: File[] = [];
+  const updateFormatImageFiles: { formatId: string; file: File }[] = [];
   let imageUpdate: { retained: string[]; added: string[] } | null = null;
   if (request.headers.get("content-type")?.includes("multipart/form-data")) {
     let formData: FormData;
@@ -552,6 +614,20 @@ export async function PATCH(request: Request) {
       totalSize += file.size;
       if (totalSize > maxTotalImageSizeBytes) return errorResponse("حجم الصور يتجاوز الحد المسموح.", 400);
       updateImageFiles.push(file);
+    }
+    for (const [key, entry] of formData.entries()) {
+      if (!key.startsWith("format_image_")) continue;
+      const formatId = key.slice("format_image_".length);
+      if (
+        !formatId ||
+        typeof entry === "string" ||
+        !imageExtensions[entry.type] ||
+        entry.size <= 0 ||
+        entry.size > maxImageSizeBytes
+      ) return errorResponse("تحقق من صورة الصيغة.", 400);
+      totalSize += entry.size;
+      if (totalSize > maxTotalImageSizeBytes) return errorResponse("حجم الصور يتجاوز الحد المسموح.", 400);
+      updateFormatImageFiles.push({ formatId, file: entry });
     }
     body = {
       action: text("action"),
@@ -605,7 +681,7 @@ export async function PATCH(request: Request) {
       "precautions_usage",
       "usage_tips",
     ].some((key) => Object.prototype.hasOwnProperty.call(body, key));
-    const extras = hasProductExtras ? parseProductExtras(body) : null;
+    let extras = hasProductExtras ? parseProductExtras(body) : null;
     if (
       !fields ||
       videoUrl === undefined ||
@@ -639,6 +715,7 @@ export async function PATCH(request: Request) {
       return errorResponse("Données détaillées du produit invalides.", 500);
     }
     const uploadedPaths: string[] = [];
+    let formatImagePaths: string[] = [];
     let finalImages: string[] | undefined;
     if (imageUpdate) {
       const storage = adminClient.storage.from(imageBucket);
@@ -660,6 +737,25 @@ export async function PATCH(request: Request) {
       if (finalImages.length === 0) return errorResponse("يجب أن يحتوي المنتج على صورة واحدة على الأقل.", 400);
     }
 
+    if (updateFormatImageFiles.length > 0) {
+      if (!extras || updateFormatImageFiles.some(({ formatId }) => !extras?.formats.some((format) => format.id === formatId))) {
+        return errorResponse("اربط كل صورة بصيغة موجودة.", 400);
+      }
+      const uploaded = await uploadFormatImages(adminClient, updateFormatImageFiles);
+      if (!uploaded) {
+        if (uploadedPaths.length) await adminClient.storage.from(imageBucket).remove(uploadedPaths);
+        return errorResponse("تعذر رفع صورة إحدى الصيغ.", 500);
+      }
+      formatImagePaths = uploaded.paths;
+      extras = {
+        ...extras,
+        formats: extras.formats.map((format) => ({
+          ...format,
+          ...(uploaded.urls.has(format.id) ? { imageUrl: uploaded.urls.get(format.id) } : {}),
+        })),
+      };
+    }
+
     const { data: updatedProduct, error: updateError } = await adminClient
       .from("products")
       .update({
@@ -674,7 +770,9 @@ export async function PATCH(request: Request) {
       .single();
 
     if (updateError || !updatedProduct) {
-      if (uploadedPaths.length) await adminClient.storage.from(imageBucket).remove(uploadedPaths);
+      if (uploadedPaths.length || formatImagePaths.length) {
+        await adminClient.storage.from(imageBucket).remove([...uploadedPaths, ...formatImagePaths]);
+      }
       if (updateError?.code === "23505") {
         return errorResponse("رمز SKU مستخدم لمنتج آخر.", 409);
       }

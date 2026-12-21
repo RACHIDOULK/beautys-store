@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { Banknote, ShieldCheck, Sparkles, Star, Truck } from "lucide-react";
 import AddToCartButton from "@/components/AddToCartButton";
 import ProductGallery, { type GalleryMediaItem } from "@/components/ProductGallery";
+import { ProductImageSelectionProvider } from "@/components/ProductImageSelectionContext";
 import ProductDetailsAccordion from "@/components/ProductDetailsAccordion";
 import ProductCard, { type Product } from "@/components/ProductCard";
 import ProductFavoriteButton from "@/components/ProductFavoriteButton";
@@ -218,6 +219,16 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     url,
     alt: `${product.name} ${index + 1}`,
   }));
+  productFormats.forEach((format) => {
+    if (format.imageUrl && !mediaItems.some((item) => item.type === "image" && item.url === format.imageUrl)) {
+      mediaItems.push({
+        id: `format-${format.id}`,
+        type: "image",
+        url: format.imageUrl,
+        alt: `${product.name} ${format.label}`,
+      });
+    }
+  });
   if (product.video_url?.trim()) {
     mediaItems.splice(Math.min(2, mediaItems.length), 0, {
       id: "product-video",
@@ -252,6 +263,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         <span className="truncate font-medium text-zinc-800">{product.name}</span>
       </nav>
 
+      <ProductImageSelectionProvider key={product.id} initialImageUrl={productImages[0] ?? null}>
       <section className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-12">
         <div className="lg:col-span-7">
           <ProductGallery items={mediaItems} productTitle={product.name} />
@@ -424,6 +436,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           </div>
         </div>
       </section>
+      </ProductImageSelectionProvider>
 
       <ProductReviewSection productId={product.id} />
 

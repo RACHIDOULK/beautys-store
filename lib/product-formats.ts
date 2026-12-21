@@ -4,6 +4,7 @@ export type ProductFormat = {
   sizeNote: string;
   priceDh: number;
   unitPriceDh?: number;
+  imageUrl?: string;
   inStock: boolean;
 };
 
@@ -32,6 +33,10 @@ export function parseProductFormats(value: unknown): ProductFormat[] | null {
         (typeof format.unitPriceDh !== "number" ||
           !Number.isFinite(format.unitPriceDh) ||
           format.unitPriceDh < 0)) ||
+      (format.imageUrl !== undefined &&
+        (typeof format.imageUrl !== "string" ||
+          format.imageUrl.length > 2048 ||
+          !/^https?:\/\//i.test(format.imageUrl.trim()))) ||
       typeof format.inStock !== "boolean"
     ) {
       return null;
@@ -44,6 +49,9 @@ export function parseProductFormats(value: unknown): ProductFormat[] | null {
       priceDh: format.priceDh,
       ...(typeof format.unitPriceDh === "number"
         ? { unitPriceDh: format.unitPriceDh }
+        : {}),
+      ...(typeof format.imageUrl === "string" && format.imageUrl.trim()
+        ? { imageUrl: format.imageUrl.trim() }
         : {}),
       inStock: format.inStock,
     });

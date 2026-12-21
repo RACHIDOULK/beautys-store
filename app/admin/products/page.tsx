@@ -152,10 +152,12 @@ export default function AdminPage() {
   const [editingProduct, setEditingProduct] = useState<AdminProduct | null>(null);
   const [editFormData, setEditFormData] = useState<ProductEditForm | null>(null);
   const [editSelectedImages, setEditSelectedImages] = useState<File[]>([]);
+  const [editFormatImageFiles, setEditFormatImageFiles] = useState<Record<string, File>>({});
   const editImagesInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
   const [formData, setFormData] = useState(initialFormData);
   const [formats, setFormats] = useState<ProductFormat[]>([]);
+  const [formatImageFiles, setFormatImageFiles] = useState<Record<string, File>>({});
   const [ingredients, setIngredients] = useState("");
   const [precautionsUsage, setPrecautionsUsage] = useState("");
   const [usageTips, setUsageTips] = useState("");
@@ -260,11 +262,12 @@ export default function AdminPage() {
 
     const totalImageSize = selectedImages.reduce(
       (total, image) => total + image.size,
-      0,
+      Object.values(formatImageFiles).reduce((total, image) => total + image.size, 0),
     );
     if (
       selectedImages.length > 8 ||
       selectedImages.some((image) => image.size > 3 * 1024 * 1024) ||
+      Object.values(formatImageFiles).some((image) => image.size > 3 * 1024 * 1024) ||
       totalImageSize > 4 * 1024 * 1024
     ) {
       setMessage("Sélectionnez jusqu’à 8 images, de 3 Mo maximum chacune et 4 Mo au total.");
@@ -302,6 +305,7 @@ export default function AdminPage() {
       requestBody.set("category", formData.category);
       requestBody.set("is_bestseller", String(formData.is_bestseller));
       requestBody.set("formats", JSON.stringify(formats));
+      Object.entries(formatImageFiles).forEach(([formatId, image]) => requestBody.append(`format_image_${formatId}`, image));
       requestBody.set("ingredients", ingredients);
       requestBody.set("precautions_usage", precautionsUsage);
       requestBody.set("usage_tips", usageTips);
@@ -336,6 +340,7 @@ export default function AdminPage() {
       }
       setFormData({ ...initialFormData });
       setFormats([]);
+      setFormatImageFiles({});
       setIngredients("");
       setPrecautionsUsage("");
       setUsageTips("");
@@ -422,7 +427,10 @@ export default function AdminPage() {
         return false;
       }
     });
-    const totalNewImageSize = editSelectedImages.reduce((total, image) => total + image.size, 0);
+    const totalNewImageSize = editSelectedImages.reduce(
+      (total, image) => total + image.size,
+      Object.values(editFormatImageFiles).reduce((total, image) => total + image.size, 0),
+    );
     if (
       !Number.isFinite(price) ||
       price <= 0 ||
@@ -432,6 +440,7 @@ export default function AdminPage() {
       !validImageUrls ||
       allImageUrls.length + editSelectedImages.length > 8 ||
       editSelectedImages.some((image) => image.size > 3 * 1024 * 1024) ||
+      Object.values(editFormatImageFiles).some((image) => image.size > 3 * 1024 * 1024) ||
       totalNewImageSize > 4 * 1024 * 1024 ||
       allImageUrls.length + editSelectedImages.length === 0
     ) {
@@ -462,6 +471,7 @@ export default function AdminPage() {
       requestBody.set("category", editFormData.category);
       requestBody.set("is_bestseller", String(editingProduct.is_bestseller));
       requestBody.set("formats", JSON.stringify(editFormData.formats));
+      Object.entries(editFormatImageFiles).forEach(([formatId, image]) => requestBody.append(`format_image_${formatId}`, image));
       requestBody.set("ingredients", editFormData.ingredients);
       requestBody.set("precautions_usage", editFormData.precautions_usage);
       requestBody.set("usage_tips", editFormData.usage_tips);
@@ -507,6 +517,7 @@ export default function AdminPage() {
       setEditingProduct(null);
       setEditFormData(null);
       setEditSelectedImages([]);
+      setEditFormatImageFiles({});
       setMessage(result.message ?? "تم تحديث بيانات المنتج بنجاح.");
     } catch {
       setMessage("تعذر الاتصال بخادم الإدارة.");
@@ -707,6 +718,7 @@ export default function AdminPage() {
       video_url: product.video_url ?? "",
     });
     setEditSelectedImages([]);
+    setEditFormatImageFiles({});
     setMessage("");
   };
 
@@ -1217,7 +1229,20 @@ export default function AdminPage() {
               </label>
               <ProductFormatsEditor
                 formats={editFormData.formats}
-                onChange={(formats) => setEditFormData({ ...editFormData, formats })}
+                onChange={(formats) => {
+                  setEditFormData({ ...editFormData, formats });
+                  const validIds = new Set(formats.map((format) => format.id));
+                  setEditFormatImageFiles((current) => Object.fromEntries(
+                    Object.entries(current).filter(([id]) => validIds.has(id)),
+                  ));
+                }}
+                imageFiles={editFormatImageFiles}
+                onImageFileChange={(formatId, file) => setEditFormatImageFiles((current) => {
+                  const next = { ...current };
+                  if (file) next[formatId] = file;
+                  else delete next[formatId];
+                  return next;
+                })}
               />
               <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
                 <h3 className="text-sm font-bold text-slate-900">
@@ -1823,7 +1848,23 @@ export default function AdminPage() {
               />
             </label>
 
-            <ProductFormatsEditor formats={formats} onChange={setFormats} />
+            <ProductFormatsEditor
+              formats={formats}
+              onChange={(nextFormats) => {
+                setFormats(nextFormats);
+                const validIds = new Set(nextFormats.map((format) => format.id));
+                setFormatImageFiles((current) => Object.fromEntries(
+                  Object.entries(current).filter(([id]) => validIds.has(id)),
+                ));
+              }}
+              imageFiles={formatImageFiles}
+              onImageFileChange={(formatId, file) => setFormatImageFiles((current) => {
+                const next = { ...current };
+                if (file) next[formatId] = file;
+                else delete next[formatId];
+                return next;
+              })}
+            />
 
             <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
               <h3 className="text-sm font-bold text-slate-900">

@@ -8,6 +8,7 @@ import ProductFavoriteButton from "@/components/ProductFavoriteButton";
 import QuickOrderForm from "@/components/QuickOrderForm";
 import type { ProductFormat } from "@/lib/product-formats";
 import { useCart } from "@/context/CartContext";
+import { useProductImageSelection } from "@/components/ProductImageSelectionContext";
 
 type ProductFormatPurchaseProps = {
   product: {
@@ -29,11 +30,17 @@ export default function ProductFormatPurchase({ product, formats }: ProductForma
   const [stickyAdded, setStickyAdded] = useState(false);
   const formatSelectorRef = useRef<HTMLDivElement>(null);
   const { addToCart } = useCart();
+  const imageSelection = useProductImageSelection();
   const selected = useMemo(
     () => formats.find((format) => format.id === selectedId) ?? availableDefault,
     [availableDefault, formats, selectedId],
   );
   const available = selected?.inStock === true;
+  const setSelectedImageUrl = imageSelection?.setSelectedImageUrl;
+
+  useEffect(() => {
+    setSelectedImageUrl?.(selected?.imageUrl || product.image_url);
+  }, [product.image_url, selected?.id, selected?.imageUrl, setSelectedImageUrl]);
 
   useEffect(() => {
     const handleScroll = () => setShowStickyBar(window.scrollY > 520);
@@ -76,7 +83,7 @@ export default function ProductFormatPurchase({ product, formats }: ProductForma
         >
           <span className="flex min-w-0 items-center gap-3 text-left">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded bg-zinc-50 p-0.5">
-              <Image src={product.image_url} alt="" width={36} height={36} className="h-full w-full object-contain" unoptimized />
+              <Image src={selected?.imageUrl || product.image_url} alt="" width={36} height={36} className="h-full w-full object-contain" unoptimized />
             </span>
             <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-xs">
               <span className="font-extrabold text-zinc-950">{selected?.label}</span>
@@ -93,7 +100,11 @@ export default function ProductFormatPurchase({ product, formats }: ProductForma
                 <button
                   key={format.id}
                   type="button"
-                  onClick={() => { setSelectedId(format.id); setMenuOpen(false); }}
+                  onClick={() => {
+                    setSelectedId(format.id);
+                    imageSelection?.setSelectedImageUrl(format.imageUrl || product.image_url);
+                    setMenuOpen(false);
+                  }}
                   className={`flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left text-xs hover:bg-zinc-50 ${active ? "bg-zinc-50 font-semibold" : ""}`}
                 >
                   <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
@@ -154,7 +165,7 @@ export default function ProductFormatPurchase({ product, formats }: ProductForma
         <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:h-[72px] sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded border border-zinc-100 bg-zinc-50 p-0.5 sm:h-11 sm:w-11">
-              <Image src={product.image_url} alt={product.name} width={44} height={44} className="h-full w-full object-contain" unoptimized />
+              <Image src={selected?.imageUrl || product.image_url} alt={product.name} width={44} height={44} className="h-full w-full object-contain" unoptimized />
             </span>
             <div className="hidden min-w-0 sm:block">
               <p className="truncate text-xs font-extrabold uppercase tracking-wide text-zinc-950">{product.brand}</p>
