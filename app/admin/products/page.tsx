@@ -722,7 +722,7 @@ export default function AdminPage() {
       images: (product.images?.length ? product.images : [product.image_url]).filter(Boolean),
       image_urls: "",
       video_url: product.video_url ?? "",
-      routine_steps: product.routine_steps ?? [],
+      routine_steps: (product.routine_steps ?? []).slice(0, 2),
     });
     setEditSelectedImages([]);
     setEditFormatImageFiles({});
@@ -1255,6 +1255,8 @@ export default function AdminPage() {
                 products={products}
                 selectedIds={editFormData.routine_steps}
                 excludeId={editingProduct.id}
+                currentBrand={editFormData.brand}
+                currentName={editFormData.name}
                 onChange={(routine_steps) => setEditFormData({ ...editFormData, routine_steps })}
               />
               <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
@@ -1881,6 +1883,8 @@ export default function AdminPage() {
             <ProductRoutineEditor
               products={products}
               selectedIds={formData.routine_steps}
+              currentBrand={formData.brand}
+              currentName={formData.name}
               onChange={(routine_steps) => setFormData({ ...formData, routine_steps })}
             />
 

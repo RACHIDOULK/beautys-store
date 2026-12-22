@@ -124,11 +124,11 @@ async function getRelatedProducts(
   return data ?? [];
 }
 
-async function getRoutineProducts(productIds: number[]): Promise<Product[]> {
+async function getRoutineProducts(productIds: number[], currentProductId: number): Promise<Product[]> {
   "use cache";
   cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
 
-  const ids = [...new Set(productIds)].filter((id) => Number.isSafeInteger(id) && id > 0).slice(0, 3);
+  const ids = [...new Set(productIds)].filter((id) => Number.isSafeInteger(id) && id > 0 && id !== currentProductId).slice(0, 2);
   if (ids.length === 0) return [];
   const { data, error } = await supabase
     .from("products")
@@ -221,7 +221,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     Number.isFinite(oldPrice) && oldPrice > price;
   const categoryHref = getCategoryHref(product.category);
   const relatedProducts = await getRelatedProducts(product.id, product.category);
-  const routineProducts = await getRoutineProducts(product.routine_steps ?? []);
+  const routineProducts = await getRoutineProducts(product.routine_steps ?? [], product.id);
   const productImages = Array.isArray(product.images)
     ? product.images.filter(
         (image: unknown): image is string =>
@@ -229,6 +229,21 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       )
     : [];
   const productFormats = Array.isArray(product.formats) ? product.formats : [];
+  const currentRoutineProduct: Product = {
+    id: product.id,
+    brand: product.brand,
+    name: product.name,
+    price,
+    old_price: hasDiscount ? oldPrice : null,
+    rating: product.rating,
+    image_url: getMainImage(product),
+    images: product.images,
+    category: product.category,
+    is_bestseller: product.is_bestseller,
+    formats: productFormats,
+    stock: product.stock,
+    status: product.status,
+  };
   if (
     typeof product.image_url === "string" &&
     product.image_url &&
@@ -461,7 +476,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       </section>
       </ProductImageSelectionProvider>
 
-      <RoutineCompletion products={routineProducts} />
+      <RoutineCompletion currentProduct={currentRoutineProduct} products={routineProducts} />
 
       <ProductReviewSection productId={product.id} />
 

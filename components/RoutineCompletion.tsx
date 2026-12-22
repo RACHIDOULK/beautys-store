@@ -77,13 +77,14 @@ function RoutineStepCard({ product, index }: { product: Product; index: number }
   );
 }
 
-export default function RoutineCompletion({ products }: { products: Product[] }) {
+export default function RoutineCompletion({ currentProduct, products }: { currentProduct: Product; products: Product[] }) {
   if (products.length === 0) return null;
+  const steps = [currentProduct, ...products.slice(0, 2)];
   return (
     <section className="mt-14 space-y-5" aria-labelledby="routine-completion-heading">
       <h2 id="routine-completion-heading" className="text-xl font-medium uppercase tracking-wide text-zinc-900 sm:text-2xl">Complétez votre routine</h2>
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-        {products.slice(0, 3).map((product, index) => <RoutineStepCard key={product.id} product={product} index={index} />)}
+        {steps.map((product, index) => <RoutineStepCard key={product.id} product={product} index={index} />)}
       </div>
     </section>
   );
