@@ -18,6 +18,8 @@ export interface Product {
   is_bestseller?: boolean;
   description?: string | null;
   formats?: ProductFormat[] | null;
+  stock?: number | null;
+  status?: string | null;
 }
 
 type ProductCardProps = {

@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { useRouter } from "next/navigation";
 import AdminPageShell from "@/components/AdminPageShell";
 import ProductFormatsEditor from "@/components/admin/ProductFormatsEditor";
+import ProductRoutineEditor from "@/components/admin/ProductRoutineEditor";
 import type { ProductFormat } from "@/lib/product-formats";
 import {
   PRODUCT_CATEGORY_GROUPS,
@@ -34,6 +35,7 @@ type AdminProduct = {
   image_url: string;
   images: string[] | null;
   video_url: string | null;
+  routine_steps: number[] | null;
   description: string | null;
   category: string | null;
   is_bestseller: boolean;
@@ -64,6 +66,7 @@ type ProductEditForm = {
   images: string[];
   image_urls: string;
   video_url: string;
+  routine_steps: number[];
 };
 
 type AdminTab = "bestsellers" | "products" | "add";
@@ -78,6 +81,7 @@ const initialFormData = {
   rating: "5",
   image_url: "",
   video_url: "",
+  routine_steps: [] as number[],
   description: "",
   category: "Parfums",
   is_bestseller: false,
@@ -305,6 +309,7 @@ export default function AdminPage() {
       requestBody.set("category", formData.category);
       requestBody.set("is_bestseller", String(formData.is_bestseller));
       requestBody.set("formats", JSON.stringify(formats));
+      requestBody.set("routine_steps", JSON.stringify(formData.routine_steps));
       Object.entries(formatImageFiles).forEach(([formatId, image]) => requestBody.append(`format_image_${formatId}`, image));
       requestBody.set("ingredients", ingredients);
       requestBody.set("precautions_usage", precautionsUsage);
@@ -471,6 +476,7 @@ export default function AdminPage() {
       requestBody.set("category", editFormData.category);
       requestBody.set("is_bestseller", String(editingProduct.is_bestseller));
       requestBody.set("formats", JSON.stringify(editFormData.formats));
+      requestBody.set("routine_steps", JSON.stringify(editFormData.routine_steps));
       Object.entries(editFormatImageFiles).forEach(([formatId, image]) => requestBody.append(`format_image_${formatId}`, image));
       requestBody.set("ingredients", editFormData.ingredients);
       requestBody.set("precautions_usage", editFormData.precautions_usage);
@@ -716,6 +722,7 @@ export default function AdminPage() {
       images: (product.images?.length ? product.images : [product.image_url]).filter(Boolean),
       image_urls: "",
       video_url: product.video_url ?? "",
+      routine_steps: product.routine_steps ?? [],
     });
     setEditSelectedImages([]);
     setEditFormatImageFiles({});
@@ -1243,6 +1250,12 @@ export default function AdminPage() {
                   else delete next[formatId];
                   return next;
                 })}
+              />
+              <ProductRoutineEditor
+                products={products}
+                selectedIds={editFormData.routine_steps}
+                excludeId={editingProduct.id}
+                onChange={(routine_steps) => setEditFormData({ ...editFormData, routine_steps })}
               />
               <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
                 <h3 className="text-sm font-bold text-slate-900">
@@ -1864,6 +1877,11 @@ export default function AdminPage() {
                 else delete next[formatId];
                 return next;
               })}
+            />
+            <ProductRoutineEditor
+              products={products}
+              selectedIds={formData.routine_steps}
+              onChange={(routine_steps) => setFormData({ ...formData, routine_steps })}
             />
 
             <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">

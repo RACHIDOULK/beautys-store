@@ -12,6 +12,7 @@ import ProductFavoriteButton from "@/components/ProductFavoriteButton";
 import ProductReviewSection from "@/components/ProductReviewSection";
 import QuickOrderForm from "@/components/QuickOrderForm";
 import ProductFormatPurchase from "@/components/ProductFormatPurchase";
+import RoutineCompletion from "@/components/RoutineCompletion";
 import { supabase } from "@/lib/supabase";
 import type { ProductFormat } from "@/lib/product-formats";
 
@@ -45,6 +46,7 @@ type ProductDetails = {
   stock?: number | null;
   status?: string | null;
   formats?: ProductFormat[] | null;
+  routine_steps?: number[] | null;
   ingredients?: string | null;
   precautions_usage?: string | null;
   usage_tips?: string | null;
@@ -120,6 +122,26 @@ async function getRelatedProducts(
     return [];
   }
   return data ?? [];
+}
+
+async function getRoutineProducts(productIds: number[]): Promise<Product[]> {
+  "use cache";
+  cacheLife({ stale: 60, revalidate: 60, expire: 3600 });
+
+  const ids = [...new Set(productIds)].filter((id) => Number.isSafeInteger(id) && id > 0).slice(0, 3);
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase
+    .from("products")
+    .select("*")
+    .in("id", ids)
+    .in("status", ["active", "low_stock"])
+    .returns<Product[]>();
+  if (error) {
+    console.error("Could not load routine products:", error.message);
+    return [];
+  }
+  const productsById = new Map((data ?? []).map((item) => [item.id, item]));
+  return ids.map((id) => productsById.get(id)).filter((item): item is Product => Boolean(item));
 }
 
 export const instant = false;
@@ -199,6 +221,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     Number.isFinite(oldPrice) && oldPrice > price;
   const categoryHref = getCategoryHref(product.category);
   const relatedProducts = await getRelatedProducts(product.id, product.category);
+  const routineProducts = await getRoutineProducts(product.routine_steps ?? []);
   const productImages = Array.isArray(product.images)
     ? product.images.filter(
         (image: unknown): image is string =>
@@ -437,6 +460,8 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
         </div>
       </section>
       </ProductImageSelectionProvider>
+
+      <RoutineCompletion products={routineProducts} />
 
       <ProductReviewSection productId={product.id} />
 

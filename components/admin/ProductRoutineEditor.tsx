@@ -1,0 +1,54 @@
+"use client";
+
+type RoutineProductOption = { id: number; brand: string; name: string };
+
+export default function ProductRoutineEditor({
+  products,
+  selectedIds,
+  excludeId,
+  onChange,
+}: {
+  products: RoutineProductOption[];
+  selectedIds: number[];
+  excludeId?: number;
+  onChange: (ids: number[]) => void;
+}) {
+  const options = products.filter((product) => product.id !== excludeId);
+  return (
+    <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5">
+      <div>
+        <h3 className="font-bold text-slate-900">Complétez votre routine</h3>
+        <p className="mt-1 text-xs text-slate-500">Choisissez jusqu’à trois produits à présenter comme étapes sur cette page produit.</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[0, 1, 2].map((stepIndex) => (
+          <label key={stepIndex} className="block text-xs font-semibold text-slate-700">
+            Étape {stepIndex + 1}
+            <select
+              value={selectedIds[stepIndex] ? String(selectedIds[stepIndex]) : ""}
+              disabled={stepIndex > selectedIds.length}
+              onChange={(event) => {
+                const next = [...selectedIds];
+                const id = Number(event.target.value);
+                if (event.target.value) next[stepIndex] = id;
+                else next.splice(stepIndex, 1);
+                onChange(next.filter((item) => Number.isSafeInteger(item) && item > 0));
+              }}
+              className="mt-1 h-10 w-full rounded-lg border border-slate-200 bg-white px-2 font-normal"
+            >
+              <option value="">Aucun produit</option>
+              {options.map((product) => {
+                const selectedElsewhere = selectedIds.some((id, index) => id === product.id && index !== stepIndex);
+                return (
+                  <option key={product.id} value={product.id} disabled={selectedElsewhere}>
+                    {product.brand} — {product.name}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+        ))}
+      </div>
+    </section>
+  );
+}

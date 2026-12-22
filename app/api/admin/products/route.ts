@@ -25,9 +25,10 @@ type ProductInput = ProductFields & {
   image_url: string;
   images: string[];
   video_url: string | null;
+  routine_steps: number[];
 };
 
-type ProductExtras = Pick<ProductInput, "formats" | "ingredients" | "precautions_usage" | "usage_tips">;
+type ProductExtras = Pick<ProductInput, "formats" | "ingredients" | "precautions_usage" | "usage_tips" | "routine_steps">;
 
 type ProductStatus = "active" | "low_stock" | "out_of_stock" | "draft";
 
@@ -66,8 +67,14 @@ function parseProductExtras(input: Record<string, unknown>): ProductExtras | nul
   const ingredients = input.ingredients ?? "";
   const precautionsUsage = input.precautions_usage ?? "";
   const usageTips = input.usage_tips ?? "";
+  const routineSteps = input.routine_steps ?? [];
+  const validRoutineSteps = Array.isArray(routineSteps) &&
+    routineSteps.length <= 3 &&
+    routineSteps.every((id) => typeof id === "number" && Number.isSafeInteger(id) && id > 0) &&
+    new Set(routineSteps).size === routineSteps.length;
   if (
     !formats ||
+    !validRoutineSteps ||
     typeof ingredients !== "string" || ingredients.length > 20000 ||
     typeof precautionsUsage !== "string" || precautionsUsage.length > 10000 ||
     typeof usageTips !== "string" || usageTips.length > 10000
@@ -77,6 +84,7 @@ function parseProductExtras(input: Record<string, unknown>): ProductExtras | nul
     ingredients: ingredients.trim(),
     precautions_usage: precautionsUsage.trim(),
     usage_tips: usageTips.trim(),
+    routine_steps: routineSteps as number[],
   };
 }
 
@@ -294,8 +302,15 @@ function parseProductFormData(formData: FormData): {
       return null;
     }
   }
+  let routineStepsPayload: unknown = [];
+  const rawRoutineSteps = formData.get("routine_steps");
+  if (rawRoutineSteps !== null) {
+    if (typeof rawRoutineSteps !== "string") return null;
+    try { routineStepsPayload = JSON.parse(rawRoutineSteps); } catch { return null; }
+  }
   const extras = parseProductExtras({
     formats: formatsPayload,
+    routine_steps: routineStepsPayload,
     ingredients: formData.get("ingredients") ?? "",
     precautions_usage: formData.get("precautions_usage") ?? "",
     usage_tips: formData.get("usage_tips") ?? "",
@@ -507,7 +522,7 @@ export async function POST(request: Request) {
 
     product = {
       ...productFields,
-      ...(productExtras ?? { formats: [], ingredients: "", precautions_usage: "", usage_tips: "" }),
+      ...(productExtras ?? { formats: [], ingredients: "", precautions_usage: "", usage_tips: "", routine_steps: [] }),
       image_url: imageUrls[0],
       images: imageUrls,
       video_url: productVideoUrl,
@@ -640,6 +655,7 @@ export async function PATCH(request: Request) {
       category: text("category"), is_bestseller: text("is_bestseller") === "true",
       formats: jsonField("formats"), ingredients: text("ingredients"),
       precautions_usage: text("precautions_usage"), usage_tips: text("usage_tips"),
+      routine_steps: jsonField("routine_steps"),
       video_url: text("video_url"),
     };
   } else {
@@ -680,6 +696,7 @@ export async function PATCH(request: Request) {
       "ingredients",
       "precautions_usage",
       "usage_tips",
+      "routine_steps",
     ].some((key) => Object.prototype.hasOwnProperty.call(body, key));
     let extras = hasProductExtras ? parseProductExtras(body) : null;
     if (
@@ -694,7 +711,7 @@ export async function PATCH(request: Request) {
 
     const { data: existingProduct, error: lookupError } = await adminClient
       .from("products")
-      .select("id, is_bestseller, formats, ingredients, precautions_usage, usage_tips, images, image_url")
+      .select("id, is_bestseller, formats, ingredients, precautions_usage, usage_tips, routine_steps, images, image_url")
       .eq("id", body.productId)
       .maybeSingle();
 
