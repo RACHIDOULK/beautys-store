@@ -187,7 +187,6 @@ export default function AdminPage() {
 
     const checkAdminAccess = async () => {
       setLoading(true);
-      setMessage("");
       try {
         const {
           data: { session },
