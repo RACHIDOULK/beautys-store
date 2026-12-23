@@ -369,6 +369,80 @@ function createAdminClient(supabaseUrl: string, serviceRoleKey: string) {
   });
 }
 
+function parseCsvRows(csv: string): Record<string, string>[] {
+  const text = csv.replace(/^\uFEFF/, "");
+  const delimiter = (text.split(/\r?\n/, 1)[0].match(/;/g)?.length ?? 0) >
+    (text.split(/\r?\n/, 1)[0].match(/,/g)?.length ?? 0) ? ";" : ",";
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let value = "";
+  let quoted = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    const next = text[index + 1];
+    if (character === '"' && quoted && next === '"') {
+      value += '"';
+      index += 1;
+    } else if (character === '"') {
+      quoted = !quoted;
+    } else if (character === delimiter && !quoted) {
+      row.push(value);
+      value = "";
+    } else if ((character === "\n" || character === "\r") && !quoted) {
+      if (character === "\r" && next === "\n") index += 1;
+      row.push(value);
+      if (row.some((cell) => cell.trim())) rows.push(row);
+      row = [];
+      value = "";
+    } else {
+      value += character;
+    }
+  }
+  row.push(value);
+  if (row.some((cell) => cell.trim())) rows.push(row);
+  if (rows.length < 2) return [];
+  const headers = rows[0].map((header) =>
+    header.trim().toLowerCase().replace(/[\s-]+/g, "_"),
+  );
+  return rows.slice(1).map((cells) => Object.fromEntries(
+    headers.map((header, index) => [header, cells[index]?.trim() ?? ""]),
+  ));
+}
+
+function csvRowToProduct(row: Record<string, string>): ProductInput | null {
+  const images = row.images
+    ? row.images.split("|").map((image) => image.trim()).filter(Boolean)
+    : undefined;
+  const routineSteps = row.routine_steps
+    ? row.routine_steps.split("|").map((id) => Number(id.trim())).filter(Number.isSafeInteger)
+    : [];
+  let formats: unknown = [];
+  if (row.formats) {
+    try { formats = JSON.parse(row.formats); } catch { return null; }
+  }
+  return parseProduct({
+    brand: row.brand || row.marque,
+    name: row.name || row.product || row.product_name,
+    sku: row.sku || null,
+    stock: row.stock === "" ? null : Number(row.stock),
+    status: row.status || "active",
+    price: Number(row.price),
+    old_price: row.old_price === "" ? null : Number(row.old_price),
+    rating: row.rating === "" ? 5 : Number(row.rating),
+    description: row.description || "",
+    category: row.category || row.categorie,
+    is_bestseller: row.is_bestseller?.toLowerCase() === "true",
+    image_url: images?.[0] ?? row.image_url,
+    ...(images ? { images } : {}),
+    video_url: row.video_url || null,
+    formats,
+    ingredients: row.ingredients || "",
+    precautions_usage: row.precautions_usage || "",
+    usage_tips: row.usage_tips || "",
+    routine_steps: routineSteps,
+  });
+}
+
 async function uploadFormatImages(
   adminClient: ReturnType<typeof createAdminClient>,
   files: { formatId: string; file: File }[],
@@ -454,6 +528,53 @@ export async function POST(request: Request) {
       formData = await request.formData();
     } catch {
       return errorResponse("بيانات الطلب غير صالحة.", 400);
+    }
+
+    if (formData.get("action") === "import_csv") {
+      const file = formData.get("file");
+      if (!(file instanceof File) || file.size === 0 || file.size > 5 * 1024 * 1024) {
+        return errorResponse("CSV file is required and must be smaller than 5 MB.", 400);
+      }
+      const rows = parseCsvRows(await file.text());
+      if (rows.length === 0) return errorResponse("The CSV file has no data rows.", 400);
+      const imported: Record<string, unknown>[] = [];
+      const errors: string[] = [];
+      const seenSkus = new Set<string>();
+      const importClient = createAdminClient(authorization.supabaseUrl, authorization.serviceRoleKey);
+      for (const [index, row] of rows.entries()) {
+        const rowNumber = index + 2;
+        const parsedProduct = csvRowToProduct(row);
+        if (!parsedProduct) {
+          errors.push(`Row ${rowNumber}: invalid or missing product data.`);
+          continue;
+        }
+        if (parsedProduct.sku && seenSkus.has(parsedProduct.sku)) {
+          errors.push(`Row ${rowNumber}: duplicate SKU in this file (${parsedProduct.sku}).`);
+          continue;
+        }
+        if (parsedProduct.sku) seenSkus.add(parsedProduct.sku);
+        const { data, error } = await importClient
+          .from("products")
+          .insert([parsedProduct])
+          .select(adminProductSelection)
+          .single();
+        if (error || !data) {
+          if (error?.code === "23505") {
+            errors.push(`Row ${rowNumber}: SKU already exists (${parsedProduct.sku ?? ""}).`);
+          } else {
+            console.error("Admin API could not import product:", error?.message ?? "No product returned.");
+            errors.push(`Row ${rowNumber}: could not save product.`);
+          }
+          continue;
+        }
+        imported.push({ ...data, sales_count: 0 });
+      }
+      return Response.json({
+        message: `${imported.length} product(s) imported${errors.length ? `, ${errors.length} row(s) skipped.` : "."}`,
+        imported: imported.length,
+        errors,
+        products: imported,
+      }, { status: errors.length && imported.length === 0 ? 400 : 200, headers: { "Cache-Control": "no-store" } });
     }
 
     const parsedForm = parseProductFormData(formData);

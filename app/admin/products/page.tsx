@@ -18,6 +18,8 @@ type AdminApiResponse = {
   product?: AdminProduct;
   error?: string;
   message?: string;
+  imported?: number;
+  errors?: string[];
 };
 
 type AdminProduct = {
@@ -170,6 +172,7 @@ export default function AdminPage() {
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const imagePreviewsRef = useRef<string[]>([]);
   const productImagesInputRef = useRef<HTMLInputElement>(null);
+  const importCsvInputRef = useRef<HTMLInputElement>(null);
   const pageSize = 10;
 
   useEffect(
@@ -757,6 +760,73 @@ export default function AdminPage() {
     window.setTimeout(() => URL.revokeObjectURL(url), 0);
   };
 
+  const handleDownloadImportTemplate = () => {
+    const headers = [
+      "brand", "name", "sku", "stock", "status", "price", "old_price",
+      "rating", "description", "category", "image_url", "images", "video_url",
+      "formats", "ingredients", "precautions_usage", "usage_tips", "routine_steps",
+    ];
+    const example = [
+      "Beautys Morocco", "Produit exemple", "SKU-0001", "25", "active", "99",
+      "", "5", "Description du produit", "Soin", "https://example.com/image.jpg",
+      "", "", "[]", "", "", "", "",
+    ];
+    const quote = (value: string) => `"${value.replace(/"/g, '""')}"`;
+    const csv = [headers, example].map((row) => row.map(quote).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "beautys-products-import-template.csv";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+
+  const handleImportCsv = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    if (!file.name.toLowerCase().endsWith(".csv")) {
+      setMessage("Please select a CSV file.");
+      return;
+    }
+    setMessage("Importing CSV...");
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        router.replace("/admin/login");
+        return;
+      }
+      const requestBody = new FormData();
+      requestBody.set("action", "import_csv");
+      requestBody.set("file", file);
+      const response = await fetch("/api/admin/products", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        body: requestBody,
+      });
+      const result = await response.json() as AdminApiResponse;
+      if (response.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      if (response.status === 403) {
+        router.replace("/");
+        return;
+      }
+      if (result.errors?.length) {
+        setMessage(`${result.message ?? "Import finished."} ${result.errors.slice(0, 3).join(" ")}`);
+      } else if (!response.ok) {
+        setMessage(result.error ?? "CSV import failed.");
+        return;
+      } else {
+        setMessage(result.message ?? "CSV imported successfully.");
+      }
+      setRefreshKey((key) => key + 1);
+    } catch {
+      setMessage("Could not connect to the administration server.");
+    }
+  };
+
   const renderStockCell = (product: AdminProduct) => {
     if (product.stock === null) {
       return <span className="text-[11px] text-slate-400">Not tracked</span>;
@@ -894,6 +964,27 @@ export default function AdminPage() {
               Inventory overview · {adminEmail}
             </p>
             <div className="flex flex-wrap gap-2">
+              <input
+                ref={importCsvInputRef}
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                onChange={handleImportCsv}
+              />
+              <button
+                type="button"
+                onClick={() => importCsvInputRef.current?.click()}
+                className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                ↑ Import CSV
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadImportTemplate}
+                className="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                ↓ CSV template
+              </button>
               <button
                 type="button"
                 onClick={handleExportCsv}
