@@ -3,6 +3,8 @@ import { authorizeAdmin, errorResponse } from "@/lib/admin-server";
 import { isProductCategory } from "@/lib/product-categories";
 import { parseProductFormats, type ProductFormat } from "@/lib/product-formats";
 
+export const maxDuration = 60;
+
 type ProductFields = {
   brand: string;
   name: string;
@@ -424,17 +426,21 @@ function csvRowToProduct(row: Record<string, string>): ProductInput | null {
   if (row.formats) {
     try { formats = JSON.parse(row.formats); } catch { return null; }
   }
+  const rawStock = row.stock?.trim();
+  const rawOldPrice = row.old_price?.trim();
+  const rawRating = row.rating?.trim();
+  const rawPrice = row.price?.trim().replace(",", ".");
   return parseProduct({
-    brand: row.brand || row.marque,
-    name: row.name || row.product || row.product_name,
-    sku: row.sku || null,
-    stock: row.stock === "" ? null : Number(row.stock),
-    status: row.status || "active",
-    price: Number(row.price),
-    old_price: row.old_price === "" ? null : Number(row.old_price),
-    rating: row.rating === "" ? 5 : Number(row.rating),
+    brand: row.brand?.trim() || row.marque?.trim() || "Beautys",
+    name: row.name?.trim() || row.product?.trim() || row.product_name?.trim() || row.title?.trim(),
+    sku: row.sku?.trim() || null,
+    stock: !rawStock ? null : Number(rawStock),
+    status: row.status?.trim() || "active",
+    price: Number(rawPrice),
+    old_price: !rawOldPrice ? null : Number(rawOldPrice),
+    rating: !rawRating ? 5 : Number(rawRating),
     description: row.description || "",
-    category: row.category || row.categorie || "Soin",
+    category: row.category?.trim() || row.categorie?.trim() || "Soin",
     is_bestseller: row.is_bestseller?.toLowerCase() === "true",
     image_url: (images?.[0] ?? row.image_url) || "/product-placeholder.svg",
     ...(images ? { images } : {}),
@@ -541,7 +547,8 @@ export async function POST(request: Request) {
       }
       const rows = parseCsvRows(await file.text());
       if (rows.length === 0) return errorResponse("The CSV file has no data rows.", 400);
-      const imported: Record<string, unknown>[] = [];
+      let importedCount = 0;
+      const importedPreview: Record<string, unknown>[] = [];
       const errors: string[] = [];
       const seenSkus = new Set<string>();
       const importClient = createAdminClient(authorization.supabaseUrl, authorization.serviceRoleKey);
@@ -560,21 +567,29 @@ export async function POST(request: Request) {
         if (parsedProduct.sku) seenSkus.add(parsedProduct.sku);
         validRows.push({ rowNumber, product: parsedProduct });
       }
-      for (let start = 0; start < validRows.length; start += 100) {
-        const batch = validRows.slice(start, start + 100);
+      for (let start = 0; start < validRows.length; start += 500) {
+        const batch = validRows.slice(start, start + 500);
+        const needPreview = importedPreview.length < 100;
         const { data, error } = await importClient
           .from("products")
           .insert(batch.map(({ product }) => product))
-          .select(adminProductSelection);
+          .select(needPreview ? adminProductSelection : "id");
         if (!error && data) {
-          imported.push(...data.map((product) => ({ ...product, sales_count: 0 })));
+          importedCount += data.length;
+          if (needPreview) {
+            importedPreview.push(
+              ...data
+                .slice(0, 100 - importedPreview.length)
+                .map((product) => ({ ...product, sales_count: 0 })),
+            );
+          }
           continue;
         }
         for (const { rowNumber, product } of batch) {
           const result = await importClient
             .from("products")
             .insert([product])
-            .select(adminProductSelection)
+            .select(importedPreview.length < 100 ? adminProductSelection : "id")
             .single();
           if (result.error || !result.data) {
             if (result.error?.code === "23505") {
@@ -584,16 +599,19 @@ export async function POST(request: Request) {
               errors.push(`Row ${rowNumber}: could not save product.`);
             }
           } else {
-            imported.push({ ...result.data, sales_count: 0 });
+            importedCount += 1;
+            if (importedPreview.length < 100) {
+              importedPreview.push({ ...result.data, sales_count: 0 });
+            }
           }
         }
       }
       return Response.json({
-        message: `${imported.length} product(s) imported${errors.length ? `, ${errors.length} row(s) skipped.` : "."}`,
-        imported: imported.length,
+        message: `${importedCount} product(s) imported${errors.length ? `, ${errors.length} row(s) skipped.` : "."}`,
+        imported: importedCount,
         errors,
-        products: imported.slice(0, 100),
-      }, { status: errors.length && imported.length === 0 ? 400 : 200, headers: { "Cache-Control": "no-store" } });
+        products: importedPreview,
+      }, { status: errors.length && importedCount === 0 ? 400 : 200, headers: { "Cache-Control": "no-store" } });
     }
 
     const parsedForm = parseProductFormData(formData);

@@ -947,7 +947,9 @@ export default function AdminPage() {
           className={`mb-6 rounded-lg p-3 text-sm ${
             message.includes("بنجاح") ||
             message.includes("تم تحديث") ||
-            message.includes("Le produit a été ajouté")
+            message.includes("Le produit a été ajouté") ||
+            message.includes("product(s) imported") ||
+            message.includes("imported successfully")
               ? "bg-green-50 text-green-700"
               : "bg-red-50 text-red-700"
           }`}
