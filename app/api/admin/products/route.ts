@@ -177,6 +177,10 @@ function parseImageUrl(value: unknown): string | null {
     return null;
   }
 
+  if (value.trim().startsWith("/") && !value.trim().startsWith("//")) {
+    return value.trim();
+  }
+
   try {
     const imageUrl = new URL(value.trim());
     if (imageUrl.protocol === "http:" || imageUrl.protocol === "https:") {
@@ -430,9 +434,9 @@ function csvRowToProduct(row: Record<string, string>): ProductInput | null {
     old_price: row.old_price === "" ? null : Number(row.old_price),
     rating: row.rating === "" ? 5 : Number(row.rating),
     description: row.description || "",
-    category: row.category || row.categorie,
+    category: row.category || row.categorie || "Soin",
     is_bestseller: row.is_bestseller?.toLowerCase() === "true",
-    image_url: images?.[0] ?? row.image_url,
+    image_url: (images?.[0] ?? row.image_url) || "/product-placeholder.svg",
     ...(images ? { images } : {}),
     video_url: row.video_url || null,
     formats,
@@ -541,6 +545,7 @@ export async function POST(request: Request) {
       const errors: string[] = [];
       const seenSkus = new Set<string>();
       const importClient = createAdminClient(authorization.supabaseUrl, authorization.serviceRoleKey);
+      const validRows: { rowNumber: number; product: ProductInput }[] = [];
       for (const [index, row] of rows.entries()) {
         const rowNumber = index + 2;
         const parsedProduct = csvRowToProduct(row);
@@ -553,27 +558,41 @@ export async function POST(request: Request) {
           continue;
         }
         if (parsedProduct.sku) seenSkus.add(parsedProduct.sku);
+        validRows.push({ rowNumber, product: parsedProduct });
+      }
+      for (let start = 0; start < validRows.length; start += 100) {
+        const batch = validRows.slice(start, start + 100);
         const { data, error } = await importClient
           .from("products")
-          .insert([parsedProduct])
-          .select(adminProductSelection)
-          .single();
-        if (error || !data) {
-          if (error?.code === "23505") {
-            errors.push(`Row ${rowNumber}: SKU already exists (${parsedProduct.sku ?? ""}).`);
-          } else {
-            console.error("Admin API could not import product:", error?.message ?? "No product returned.");
-            errors.push(`Row ${rowNumber}: could not save product.`);
-          }
+          .insert(batch.map(({ product }) => product))
+          .select(adminProductSelection);
+        if (!error && data) {
+          imported.push(...data.map((product) => ({ ...product, sales_count: 0 })));
           continue;
         }
-        imported.push({ ...data, sales_count: 0 });
+        for (const { rowNumber, product } of batch) {
+          const result = await importClient
+            .from("products")
+            .insert([product])
+            .select(adminProductSelection)
+            .single();
+          if (result.error || !result.data) {
+            if (result.error?.code === "23505") {
+              errors.push(`Row ${rowNumber}: SKU already exists (${product.sku ?? ""}).`);
+            } else {
+              console.error("Admin API could not import product:", result.error?.message ?? "No product returned.");
+              errors.push(`Row ${rowNumber}: could not save product.`);
+            }
+          } else {
+            imported.push({ ...result.data, sales_count: 0 });
+          }
+        }
       }
       return Response.json({
         message: `${imported.length} product(s) imported${errors.length ? `, ${errors.length} row(s) skipped.` : "."}`,
         imported: imported.length,
         errors,
-        products: imported,
+        products: imported.slice(0, 100),
       }, { status: errors.length && imported.length === 0 ? 400 : 200, headers: { "Cache-Control": "no-store" } });
     }
 

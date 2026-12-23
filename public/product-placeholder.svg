@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Beautys product">
+  <rect width="600" height="600" fill="#f8f3f0"/>
+  <circle cx="300" cy="245" r="100" fill="#ead9d5"/>
+  <path d="M190 470c18-104 72-150 110-150s92 46 110 150" fill="#d8b9bd"/>
+  <text x="300" y="535" text-anchor="middle" fill="#5b3d45" font-family="Arial, sans-serif" font-size="30" font-weight="700">BEAUTYS</text>
+</svg>
