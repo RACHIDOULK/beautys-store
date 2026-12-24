@@ -38,6 +38,7 @@ type AdminProduct = {
   images: string[] | null;
   video_url: string | null;
   routine_steps: number[] | null;
+  short_description?: string | null;
   description: string | null;
   category: string | null;
   is_bestseller: boolean;
@@ -59,6 +60,7 @@ type ProductEditForm = {
   status: ProductStatus;
   price: string;
   old_price: string;
+  short_description: string;
   description: string;
   category: string;
   formats: ProductFormat[];
@@ -84,6 +86,7 @@ const initialFormData = {
   image_url: "",
   video_url: "",
   routine_steps: [] as number[],
+  short_description: "",
   description: "",
   category: "Parfums",
   is_bestseller: false,
@@ -307,6 +310,7 @@ export default function AdminPage() {
       requestBody.set("rating", formData.rating);
       requestBody.set("image_url", formData.image_url);
       requestBody.set("video_url", formData.video_url);
+      requestBody.set("short_description", formData.short_description);
       requestBody.set("description", formData.description);
       requestBody.set("category", formData.category);
       requestBody.set("is_bestseller", String(formData.is_bestseller));
@@ -474,6 +478,7 @@ export default function AdminPage() {
       requestBody.set("price", String(price));
       requestBody.set("old_price", oldPrice === null ? "" : String(oldPrice));
       requestBody.set("rating", String(editingProduct.rating));
+      requestBody.set("short_description", editFormData.short_description);
       requestBody.set("description", editFormData.description);
       requestBody.set("category", editFormData.category);
       requestBody.set("is_bestseller", String(editingProduct.is_bestseller));
@@ -715,6 +720,7 @@ export default function AdminPage() {
       price: String(product.price),
       old_price:
         product.old_price === null ? "" : String(product.old_price),
+      short_description: product.short_description ?? "",
       description: product.description ?? "",
       category: product.category ?? "",
       formats: product.formats ?? [],
@@ -762,12 +768,12 @@ export default function AdminPage() {
   const handleDownloadImportTemplate = () => {
     const headers = [
       "brand", "name", "sku", "stock", "status", "price", "old_price",
-      "rating", "description", "category", "image_url", "images", "video_url",
+      "rating", "short_description", "description", "category", "image_url", "images", "video_url",
       "formats", "ingredients", "precautions_usage", "usage_tips", "routine_steps",
     ];
     const example = [
       "Beautys Morocco", "Produit exemple", "SKU-0001", "25", "active", "99",
-      "", "5", "Description du produit", "Soin", "https://example.com/image.jpg",
+      "", "5", "Résumé court affiché en haut", "Description détaillée affichée en bas", "Soin", "https://example.com/image.jpg",
       "", "", "[]", "", "", "", "",
     ];
     const quote = (value: string) => `"${value.replace(/"/g, '""')}"`;
@@ -1246,7 +1252,23 @@ export default function AdminPage() {
                   </select>
                 </label>
                 <label className="text-sm font-medium text-gray-700 sm:col-span-2">
-                  Description
+                  Short Description (en haut de la page produit)
+                  <textarea
+                    rows={2}
+                    maxLength={2000}
+                    value={editFormData.short_description}
+                    onChange={(event) =>
+                      setEditFormData({
+                        ...editFormData,
+                        short_description: event.target.value,
+                      })
+                    }
+                    placeholder="Résumé court affiché en haut dans la présentation produit…"
+                    className="mt-1 w-full rounded-lg border px-4 py-2"
+                  />
+                </label>
+                <label className="text-sm font-medium text-gray-700 sm:col-span-2">
+                  Description détaillée (en bas de la page produit)
                   <textarea
                     rows={4}
                     maxLength={10000}
@@ -1257,6 +1279,7 @@ export default function AdminPage() {
                         description: event.target.value,
                       })
                     }
+                    placeholder="Description complète affichée en bas de la page produit…"
                     className="mt-1 w-full rounded-lg border px-4 py-2"
                   />
                 </label>
@@ -1943,15 +1966,30 @@ export default function AdminPage() {
             </div>
 
             <label className="block text-sm font-medium text-gray-700">
-              Description
+              Short Description (en haut de la page produit)
               <textarea
-                rows={3}
+                rows={2}
+                maxLength={2000}
+                value={formData.short_description}
+                onChange={(event) =>
+                  setFormData({ ...formData, short_description: event.target.value })
+                }
+                className="mt-1 w-full rounded-lg border px-4 py-2"
+                placeholder="Résumé court affiché en haut dans l'interface du produit…"
+              />
+            </label>
+
+            <label className="block text-sm font-medium text-gray-700">
+              Description détaillée (en bas de la page produit)
+              <textarea
+                rows={4}
+                maxLength={10000}
                 value={formData.description}
                 onChange={(event) =>
                   setFormData({ ...formData, description: event.target.value })
                 }
                 className="mt-1 w-full rounded-lg border px-4 py-2"
-                placeholder="Décrivez le produit…"
+                placeholder="Description complète affichée en bas de la page produit…"
               />
             </label>
 

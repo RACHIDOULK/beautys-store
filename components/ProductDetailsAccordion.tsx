@@ -59,7 +59,7 @@ export default function ProductDetailsAccordion({
           }
           className="flex w-full items-center justify-between text-left font-semibold text-zinc-900"
         >
-          Description
+          Description détaillée
           {openSection === "description" ? (
             <ChevronUp size={16} />
           ) : (

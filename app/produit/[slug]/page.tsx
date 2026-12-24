@@ -40,6 +40,7 @@ type ProductDetails = {
   images: string[] | null;
   video_url?: string | null;
   category: string | null;
+  short_description?: string | null;
   description: string | null;
   is_bestseller: boolean;
   sku?: string | null;
@@ -170,6 +171,7 @@ export async function generateMetadata({
       : "";
   const title = `${brandPrefix}${product.name} (${product.price} DH) | Beautys.ma`;
   const description =
+    product.short_description?.trim() ||
     product.description?.trim() ||
     `${brandPrefix}${product.name} disponible à ${product.price} DH sur Beautys.ma. Produits authentiques, livraison partout au Maroc et paiement à la livraison.`;
   const image = getMainImage(product);
@@ -359,9 +361,9 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             </p>
           </div>}
 
-          {product.description && (
+          {product.short_description?.trim() && (
             <p className="text-sm leading-relaxed text-zinc-600">
-              {product.description}
+              {product.short_description.trim()}
             </p>
           )}
 

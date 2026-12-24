@@ -14,6 +14,7 @@ type ProductFields = {
   price: number;
   old_price: number | null;
   rating: number;
+  short_description: string;
   description: string;
   category: string;
   is_bestseller: boolean;
@@ -104,10 +105,18 @@ function parseProductFields(input: unknown): ProductFields | null {
     price,
     old_price,
     rating,
+    short_description,
     description,
     category,
     is_bestseller,
   } = input;
+
+  const parsedShortDescription =
+    short_description === undefined || short_description === null
+      ? ""
+      : typeof short_description === "string" && short_description.length <= 2000
+        ? short_description.trim()
+        : undefined;
 
   const parsedSku =
     sku === undefined || sku === null || sku === ""
@@ -149,6 +158,7 @@ function parseProductFields(input: unknown): ProductFields | null {
     !Number.isInteger(rating) ||
     rating < 1 ||
     rating > 5 ||
+    parsedShortDescription === undefined ||
     typeof description !== "string" ||
     description.length > 10000 ||
     !isProductCategory(category) ||
@@ -168,6 +178,7 @@ function parseProductFields(input: unknown): ProductFields | null {
     price,
     old_price,
     rating,
+    short_description: parsedShortDescription,
     description,
     category,
     is_bestseller: is_bestseller === true,
@@ -287,6 +298,7 @@ function parseProductFormData(formData: FormData): {
         ? null
         : Number(oldPriceValue),
     rating: Number(formData.get("rating")),
+    short_description: formData.get("short_description") ?? "",
     description: formData.get("description"),
     category: formData.get("category"),
     is_bestseller:
@@ -439,6 +451,7 @@ function csvRowToProduct(row: Record<string, string>): ProductInput | null {
     price: Number(rawPrice),
     old_price: !rawOldPrice ? null : Number(rawOldPrice),
     rating: !rawRating ? 5 : Number(rawRating),
+    short_description: row.short_description?.trim() || "",
     description: row.description || "",
     category: row.category?.trim() || row.categorie?.trim() || "Soin",
     is_bestseller: row.is_bestseller?.toLowerCase() === "true",
@@ -809,7 +822,9 @@ export async function PATCH(request: Request) {
       stock: text("stock") === "" ? null : Number(text("stock")),
       status: text("status"), price: Number(text("price")),
       old_price: text("old_price") === "" ? null : Number(text("old_price")),
-      rating: Number(text("rating")), description: text("description"),
+      rating: Number(text("rating")),
+      short_description: text("short_description") ?? "",
+      description: text("description"),
       category: text("category"), is_bestseller: text("is_bestseller") === "true",
       formats: jsonField("formats"), ingredients: text("ingredients"),
       precautions_usage: text("precautions_usage"), usage_tips: text("usage_tips"),
