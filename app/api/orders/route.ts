@@ -188,7 +188,7 @@ export async function POST(request: Request) {
       .select("id, name, price, is_bestseller")
       .in("id", [...new Set(lines.map((line) => line.id))]);
     productsError = fallback.error;
-    products = (fallback.data ?? []).map((product) => ({ ...product, formats: [] }));
+    products = (fallback.data ?? []).map((product) => ({ ...product, formats: [], routines: [] }));
   }
 
   if (productsError) {
