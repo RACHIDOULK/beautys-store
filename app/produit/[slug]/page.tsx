@@ -15,6 +15,7 @@ import ProductFormatPurchase from "@/components/ProductFormatPurchase";
 import RoutineCompletion from "@/components/RoutineCompletion";
 import { supabase } from "@/lib/supabase";
 import type { ProductFormat } from "@/lib/product-formats";
+import type { ProductRoutine } from "@/lib/product-routines";
 
 const categorySlugs: Record<string, string> = {
   Soin: "soin",
@@ -48,6 +49,7 @@ type ProductDetails = {
   status?: string | null;
   formats?: ProductFormat[] | null;
   routine_steps?: number[] | null;
+  routines?: ProductRoutine[] | null;
   ingredients?: string | null;
   precautions_usage?: string | null;
   usage_tips?: string | null;
@@ -223,7 +225,16 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
     Number.isFinite(oldPrice) && oldPrice > price;
   const categoryHref = getCategoryHref(product.category);
   const relatedProducts = await getRelatedProducts(product.id, product.category);
-  const routineProducts = await getRoutineProducts(product.routine_steps ?? [], product.id);
+  const configuredRoutines = product.routines?.length
+    ? product.routines
+    : product.routine_steps?.length
+      ? [{ title: "Complétez votre routine", description: "", productIds: product.routine_steps.slice(0, 2) }]
+      : [];
+  const routineGroups = (await Promise.all(configuredRoutines.map(async (routine) => ({
+    title: routine.title,
+    description: routine.description,
+    products: await getRoutineProducts(routine.productIds, product.id),
+  })))).filter((routine) => routine.products.length > 0);
   const productImages = Array.isArray(product.images)
     ? product.images.filter(
         (image: unknown): image is string =>
@@ -478,7 +489,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       </section>
       </ProductImageSelectionProvider>
 
-      <RoutineCompletion currentProduct={currentRoutineProduct} products={routineProducts} />
+      <RoutineCompletion currentProduct={currentRoutineProduct} routines={routineGroups} />
 
       <ProductReviewSection productId={product.id} />
 

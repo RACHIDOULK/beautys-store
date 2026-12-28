@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { authorizeAdmin, errorResponse } from "@/lib/admin-server";
 import { isProductCategory } from "@/lib/product-categories";
 import { parseProductFormats, type ProductFormat } from "@/lib/product-formats";
+import { parseProductRoutines, type ProductRoutine } from "@/lib/product-routines";
 
 export const maxDuration = 60;
 
@@ -29,9 +30,10 @@ type ProductInput = ProductFields & {
   images: string[];
   video_url: string | null;
   routine_steps: number[];
+  routines: ProductRoutine[];
 };
 
-type ProductExtras = Pick<ProductInput, "formats" | "ingredients" | "precautions_usage" | "usage_tips" | "routine_steps">;
+type ProductExtras = Pick<ProductInput, "formats" | "ingredients" | "precautions_usage" | "usage_tips" | "routine_steps" | "routines">;
 
 type ProductStatus = "active" | "low_stock" | "out_of_stock" | "draft";
 
@@ -71,12 +73,14 @@ function parseProductExtras(input: Record<string, unknown>): ProductExtras | nul
   const precautionsUsage = input.precautions_usage ?? "";
   const usageTips = input.usage_tips ?? "";
   const routineSteps = input.routine_steps ?? [];
+  const routines = parseProductRoutines(input.routines ?? []);
   const validRoutineSteps = Array.isArray(routineSteps) &&
     routineSteps.length <= 3 &&
     routineSteps.every((id) => typeof id === "number" && Number.isSafeInteger(id) && id > 0) &&
     new Set(routineSteps).size === routineSteps.length;
   if (
     !formats ||
+    !routines ||
     !validRoutineSteps ||
     typeof ingredients !== "string" || ingredients.length > 20000 ||
     typeof precautionsUsage !== "string" || precautionsUsage.length > 10000 ||
@@ -88,6 +92,7 @@ function parseProductExtras(input: Record<string, unknown>): ProductExtras | nul
     precautions_usage: precautionsUsage.trim(),
     usage_tips: usageTips.trim(),
     routine_steps: routineSteps as number[],
+    routines,
   };
 }
 
@@ -326,9 +331,16 @@ function parseProductFormData(formData: FormData): {
     if (typeof rawRoutineSteps !== "string") return null;
     try { routineStepsPayload = JSON.parse(rawRoutineSteps); } catch { return null; }
   }
+  let routinesPayload: unknown = [];
+  const rawRoutines = formData.get("routines");
+  if (rawRoutines !== null) {
+    if (typeof rawRoutines !== "string") return null;
+    try { routinesPayload = JSON.parse(rawRoutines); } catch { return null; }
+  }
   const extras = parseProductExtras({
     formats: formatsPayload,
     routine_steps: routineStepsPayload,
+    routines: routinesPayload,
     ingredients: formData.get("ingredients") ?? "",
     precautions_usage: formData.get("precautions_usage") ?? "",
     usage_tips: formData.get("usage_tips") ?? "",
@@ -434,6 +446,10 @@ function csvRowToProduct(row: Record<string, string>): ProductInput | null {
   const routineSteps = row.routine_steps
     ? row.routine_steps.split("|").map((id) => Number(id.trim())).filter(Number.isSafeInteger)
     : [];
+  let routines: unknown = [];
+  if (row.routines) {
+    try { routines = JSON.parse(row.routines); } catch { return null; }
+  }
   let formats: unknown = [];
   if (row.formats) {
     try { formats = JSON.parse(row.formats); } catch { return null; }
@@ -463,6 +479,7 @@ function csvRowToProduct(row: Record<string, string>): ProductInput | null {
     precautions_usage: row.precautions_usage || "",
     usage_tips: row.usage_tips || "",
     routine_steps: routineSteps,
+    routines,
   });
 }
 
@@ -693,7 +710,7 @@ export async function POST(request: Request) {
 
     product = {
       ...productFields,
-      ...(productExtras ?? { formats: [], ingredients: "", precautions_usage: "", usage_tips: "", routine_steps: [] }),
+      ...(productExtras ?? { formats: [], ingredients: "", precautions_usage: "", usage_tips: "", routine_steps: [], routines: [] }),
       image_url: imageUrls[0],
       images: imageUrls,
       video_url: productVideoUrl,
@@ -829,6 +846,7 @@ export async function PATCH(request: Request) {
       formats: jsonField("formats"), ingredients: text("ingredients"),
       precautions_usage: text("precautions_usage"), usage_tips: text("usage_tips"),
       routine_steps: jsonField("routine_steps"),
+      routines: jsonField("routines"),
       video_url: text("video_url"),
     };
   } else {
@@ -870,6 +888,7 @@ export async function PATCH(request: Request) {
       "precautions_usage",
       "usage_tips",
       "routine_steps",
+      "routines",
     ].some((key) => Object.prototype.hasOwnProperty.call(body, key));
     let extras = hasProductExtras ? parseProductExtras(body) : null;
     if (
@@ -884,7 +903,7 @@ export async function PATCH(request: Request) {
 
     const { data: existingProduct, error: lookupError } = await adminClient
       .from("products")
-      .select("id, is_bestseller, formats, ingredients, precautions_usage, usage_tips, routine_steps, images, image_url")
+      .select("id, is_bestseller, formats, ingredients, precautions_usage, usage_tips, routine_steps, routines, images, image_url")
       .eq("id", body.productId)
       .maybeSingle();
 

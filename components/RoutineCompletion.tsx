@@ -7,6 +7,9 @@ import { Star } from "lucide-react";
 import AddToCartButton from "@/components/AddToCartButton";
 import ProductFavoriteButton from "@/components/ProductFavoriteButton";
 import type { Product } from "@/components/ProductCard";
+import type { ProductRoutine } from "@/lib/product-routines";
+
+type RoutineGroup = Pick<ProductRoutine, "title" | "description"> & { products: Product[] };
 
 function RoutineStepCard({ product, index }: { product: Product; index: number }) {
   const formats = product.formats ?? [];
@@ -77,15 +80,25 @@ function RoutineStepCard({ product, index }: { product: Product; index: number }
   );
 }
 
-export default function RoutineCompletion({ currentProduct, products }: { currentProduct: Product; products: Product[] }) {
-  if (products.length === 0) return null;
-  const steps = [currentProduct, ...products.slice(0, 2)];
+export default function RoutineCompletion({ currentProduct, routines }: { currentProduct: Product; routines: RoutineGroup[] }) {
+  if (routines.length === 0) return null;
   return (
-    <section className="mt-14 space-y-5" aria-labelledby="routine-completion-heading">
-      <h2 id="routine-completion-heading" className="text-xl font-medium uppercase tracking-wide text-zinc-900 sm:text-2xl">Complétez votre routine</h2>
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-        {steps.map((product, index) => <RoutineStepCard key={product.id} product={product} index={index} />)}
-      </div>
+    <section className="mt-14 space-y-10" aria-labelledby="routine-completion-heading">
+      <h2 id="routine-completion-heading" className="text-xl font-medium uppercase tracking-wide text-zinc-900 sm:text-2xl">Nos routines beauté</h2>
+      {routines.map((routine, routineIndex) => {
+        const steps = [currentProduct, ...routine.products.slice(0, 2)];
+        return (
+          <div key={`${routine.title}-${routineIndex}`} className="space-y-4">
+            <div>
+              <h3 className="text-lg font-semibold text-zinc-900">{routine.title || `Routine ${routineIndex + 1}`}</h3>
+              {routine.description && <p className="mt-1 max-w-3xl text-sm leading-relaxed text-zinc-600">{routine.description}</p>}
+            </div>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
+              {steps.map((product, index) => <RoutineStepCard key={product.id} product={product} index={index} />)}
+            </div>
+          </div>
+        );
+      })}
     </section>
   );
 }

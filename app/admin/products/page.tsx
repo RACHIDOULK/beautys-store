@@ -8,6 +8,7 @@ import AdminPageShell from "@/components/AdminPageShell";
 import ProductFormatsEditor from "@/components/admin/ProductFormatsEditor";
 import ProductRoutineEditor from "@/components/admin/ProductRoutineEditor";
 import type { ProductFormat } from "@/lib/product-formats";
+import type { ProductRoutine } from "@/lib/product-routines";
 import {
   PRODUCT_CATEGORY_GROUPS,
 } from "@/lib/product-categories";
@@ -38,6 +39,7 @@ type AdminProduct = {
   images: string[] | null;
   video_url: string | null;
   routine_steps: number[] | null;
+  routines?: ProductRoutine[] | null;
   short_description?: string | null;
   description: string | null;
   category: string | null;
@@ -71,6 +73,7 @@ type ProductEditForm = {
   image_urls: string;
   video_url: string;
   routine_steps: number[];
+  routines: ProductRoutine[];
 };
 
 type AdminTab = "bestsellers" | "products" | "add";
@@ -86,6 +89,7 @@ const initialFormData = {
   image_url: "",
   video_url: "",
   routine_steps: [] as number[],
+  routines: [] as ProductRoutine[],
   short_description: "",
   description: "",
   category: "Parfums",
@@ -316,6 +320,7 @@ export default function AdminPage() {
       requestBody.set("is_bestseller", String(formData.is_bestseller));
       requestBody.set("formats", JSON.stringify(formats));
       requestBody.set("routine_steps", JSON.stringify(formData.routine_steps));
+      requestBody.set("routines", JSON.stringify(formData.routines));
       Object.entries(formatImageFiles).forEach(([formatId, image]) => requestBody.append(`format_image_${formatId}`, image));
       requestBody.set("ingredients", ingredients);
       requestBody.set("precautions_usage", precautionsUsage);
@@ -484,6 +489,7 @@ export default function AdminPage() {
       requestBody.set("is_bestseller", String(editingProduct.is_bestseller));
       requestBody.set("formats", JSON.stringify(editFormData.formats));
       requestBody.set("routine_steps", JSON.stringify(editFormData.routine_steps));
+      requestBody.set("routines", JSON.stringify(editFormData.routines));
       Object.entries(editFormatImageFiles).forEach(([formatId, image]) => requestBody.append(`format_image_${formatId}`, image));
       requestBody.set("ingredients", editFormData.ingredients);
       requestBody.set("precautions_usage", editFormData.precautions_usage);
@@ -730,7 +736,12 @@ export default function AdminPage() {
       images: (product.images?.length ? product.images : [product.image_url]).filter(Boolean),
       image_urls: "",
       video_url: product.video_url ?? "",
-      routine_steps: (product.routine_steps ?? []).slice(0, 2),
+      routine_steps: product.routine_steps ?? [],
+      routines: product.routines?.length
+        ? product.routines
+        : product.routine_steps?.length
+          ? [{ title: "Complétez votre routine", description: "", productIds: product.routine_steps.slice(0, 2) }]
+          : [],
     });
     setEditSelectedImages([]);
     setEditFormatImageFiles({});
@@ -769,12 +780,12 @@ export default function AdminPage() {
     const headers = [
       "brand", "name", "sku", "stock", "status", "price", "old_price",
       "rating", "short_description", "description", "category", "image_url", "images", "video_url",
-      "formats", "ingredients", "precautions_usage", "usage_tips", "routine_steps",
+      "formats", "ingredients", "precautions_usage", "usage_tips", "routine_steps", "routines",
     ];
     const example = [
       "Beautys Morocco", "Produit exemple", "SKU-0001", "25", "active", "99",
       "", "5", "Résumé court affiché en haut", "Description détaillée affichée en bas", "Soin", "https://example.com/image.jpg",
-      "", "", "[]", "", "", "", "",
+      "", "", "[]", "", "", "", "", "[]",
     ];
     const quote = (value: string) => `"${value.replace(/"/g, '""')}"`;
     const csv = [headers, example].map((row) => row.map(quote).join(",")).join("\r\n");
@@ -1368,11 +1379,11 @@ export default function AdminPage() {
               />
               <ProductRoutineEditor
                 products={products}
-                selectedIds={editFormData.routine_steps}
+                routines={editFormData.routines}
                 excludeId={editingProduct.id}
                 currentBrand={editFormData.brand}
                 currentName={editFormData.name}
-                onChange={(routine_steps) => setEditFormData({ ...editFormData, routine_steps })}
+                onChange={(routines) => setEditFormData({ ...editFormData, routines })}
               />
               <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
                 <h3 className="text-sm font-bold text-slate-900">
@@ -2012,10 +2023,10 @@ export default function AdminPage() {
             />
             <ProductRoutineEditor
               products={products}
-              selectedIds={formData.routine_steps}
+              routines={formData.routines}
               currentBrand={formData.brand}
               currentName={formData.name}
-              onChange={(routine_steps) => setFormData({ ...formData, routine_steps })}
+              onChange={(routines) => setFormData({ ...formData, routines })}
             />
 
             <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
