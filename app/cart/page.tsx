@@ -11,7 +11,7 @@ import DeliveryLocationCapture from "@/components/DeliveryLocationCapture";
 import type { Coordinates } from "@/lib/order-tracking-geo";
 
 export default function CartPage() {
-  const { cart, removeFromCart, updateQuantity, clearCart, cartTotal } = useCart();
+  const { cart, removeFromCart, updateQuantity, clearCart, cartTotal, routineDiscount } = useCart();
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
@@ -54,7 +54,7 @@ export default function CartPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          items: cart.map(({ id, quantity, formatId }) => ({ id, quantity, formatId })),
+          items: cart.map(({ id, quantity, formatId, routineOwnerId, routineIndex }) => ({ id, quantity, formatId, routineOwnerId, routineIndex })),
           customerName,
           phone,
           address,
@@ -135,7 +135,7 @@ export default function CartPage() {
         <div className="flex-1">
           <div className="border-t border-gray-200">
             {cart.map((item) => (
-              <div key={`${item.id}-${item.formatId ?? "default"}`} className="flex items-center gap-4 md:gap-6 border-b border-gray-200 py-6">
+              <div key={`${item.id}-${item.formatId ?? "default"}-${item.routineOwnerId ?? "single"}-${item.routineIndex ?? "single"}`} className="flex items-center gap-4 md:gap-6 border-b border-gray-200 py-6">
                 <div className="relative w-24 h-24 bg-gray-50 rounded-lg flex items-center justify-center p-2 shrink-0">
                   <Image
                     src={item.image_url}
@@ -158,7 +158,7 @@ export default function CartPage() {
                   <button
                     type="button"
                     aria-label={`Diminuer la quantité de ${item.name}`}
-                    onClick={() => updateQuantity(item.id, item.quantity - 1, item.formatId)}
+                    onClick={() => updateQuantity(item.id, item.quantity - 1, item.formatId, item.routineOwnerId, item.routineIndex)}
                     className="px-3 py-1.5 text-gray-500 hover:text-black transition"
                   >
                     -
@@ -167,7 +167,7 @@ export default function CartPage() {
                   <button
                     type="button"
                     aria-label={`Augmenter la quantité de ${item.name}`}
-                    onClick={() => updateQuantity(item.id, item.quantity + 1, item.formatId)}
+                    onClick={() => updateQuantity(item.id, item.quantity + 1, item.formatId, item.routineOwnerId, item.routineIndex)}
                     className="px-3 py-1.5 text-gray-500 hover:text-black transition"
                   >
                     +
@@ -179,7 +179,7 @@ export default function CartPage() {
                 <button
                   type="button"
                   aria-label={`Supprimer ${item.name} du panier`}
-                  onClick={() => removeFromCart(item.id, item.formatId)}
+                  onClick={() => removeFromCart(item.id, item.formatId, item.routineOwnerId, item.routineIndex)}
                   className="text-gray-400 hover:text-red-500 transition ml-2"
                 >
                   <Trash2 className="w-5 h-5" strokeWidth={1.5} />
@@ -204,6 +204,12 @@ export default function CartPage() {
                   <span>-{couponDiscount.toFixed(2)} DH</span>
                 </div>
               )}
+              {routineDiscount > 0 && (
+                <div className="flex justify-between text-sm text-green-700">
+                  <span>Remise routine complète</span>
+                  <span>-{routineDiscount.toFixed(2)} DH</span>
+                </div>
+              )}
               <div className="flex justify-between text-sm text-gray-600">
                 <span>Livraison</span>
                 <span className="text-green-600 font-medium">Gratuite</span>
@@ -212,7 +218,7 @@ export default function CartPage() {
 
             <div className="flex justify-between font-bold text-lg text-gray-900 mb-8">
               <span>Total</span>
-              <span>{(cartTotal - couponDiscount).toFixed(2)} DH</span>
+              <span>{(cartTotal - couponDiscount - routineDiscount).toFixed(2)} DH</span>
             </div>
 
             <div className="mb-8">

@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { errorResponse } from "@/lib/admin-server";
 import { parseCoordinates } from "@/lib/order-tracking-geo";
 import { parseProductFormats, type ProductFormat } from "@/lib/product-formats";
+import { parseProductRoutines, type ProductRoutine } from "@/lib/product-routines";
 
 type CheckoutProduct = {
   id: number;
@@ -9,12 +10,15 @@ type CheckoutProduct = {
   price: number | string;
   is_bestseller: boolean;
   formats: ProductFormat[] | null;
+  routines: ProductRoutine[] | null;
 };
 
 type CheckoutLine = {
   id: number;
   quantity: number;
   formatId?: string;
+  routineOwnerId?: number;
+  routineIndex?: number;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -40,16 +44,26 @@ function parseCheckoutLines(value: unknown): CheckoutLine[] | null {
       lineValue.quantity < 1 ||
       lineValue.quantity > 99 ||
       (lineValue.formatId !== undefined &&
-        (typeof lineValue.formatId !== "string" || lineValue.formatId.length > 80))
+        (typeof lineValue.formatId !== "string" || lineValue.formatId.length > 80)) ||
+      (lineValue.routineOwnerId !== undefined && (typeof lineValue.routineOwnerId !== "number" || !Number.isSafeInteger(lineValue.routineOwnerId) || lineValue.routineOwnerId <= 0)) ||
+      (lineValue.routineIndex !== undefined && (typeof lineValue.routineIndex !== "number" || !Number.isSafeInteger(lineValue.routineIndex) || lineValue.routineIndex < 0)) ||
+      ((lineValue.routineOwnerId === undefined) !== (lineValue.routineIndex === undefined))
     ) {
       return null;
     }
 
     const formatId = typeof lineValue.formatId === "string" ? lineValue.formatId : undefined;
-    const key = `${lineValue.id}:${formatId ?? ""}`;
+    const routineOwnerId = lineValue.routineOwnerId as number | undefined;
+    const routineIndex = lineValue.routineIndex as number | undefined;
+    const key = `${lineValue.id}:${formatId ?? ""}:${routineOwnerId ?? ""}:${routineIndex ?? ""}`;
     if (seenLines.has(key)) return null;
     seenLines.add(key);
-    lines.push({ id: lineValue.id, quantity: lineValue.quantity, ...(formatId ? { formatId } : {}) });
+    lines.push({
+      id: lineValue.id,
+      quantity: lineValue.quantity,
+      ...(formatId ? { formatId } : {}),
+      ...(routineOwnerId !== undefined && routineIndex !== undefined ? { routineOwnerId, routineIndex } : {}),
+    });
   }
 
   return lines;
@@ -158,13 +172,17 @@ export async function POST(request: Request) {
       persistSession: false,
     },
   });
+  const hasRoutineBundleLines = lines.some((line) => line.routineOwnerId !== undefined);
   let { data: products, error: productsError } = await orderClient
     .from("products")
-    .select("id, name, price, is_bestseller, formats")
+    .select("id, name, price, is_bestseller, formats, routines")
     .in("id", [...new Set(lines.map((line) => line.id))])
     .returns<CheckoutProduct[]>();
 
   if (productsError?.code === "42703") {
+    if (hasRoutineBundleLines) {
+      return errorResponse("تعذر التحقق من خصم الروتين. يرجى المحاولة لاحقًا.", 503);
+    }
     const fallback = await orderClient
       .from("products")
       .select("id, name, price, is_bestseller")
@@ -190,6 +208,7 @@ export async function POST(request: Request) {
   }[] = [];
   let subtotalCents = 0;
   let eligibleSubtotalCents = 0;
+  const unitPriceByLineKey = new Map<string, number>();
 
   for (const line of lines) {
     const product = productsById.get(line.id);
@@ -215,6 +234,7 @@ export async function POST(request: Request) {
 
     const lineTotalCents = Math.round(price * 100) * line.quantity;
     subtotalCents += lineTotalCents;
+    unitPriceByLineKey.set(`${line.id}:${line.formatId ?? ""}:${line.routineOwnerId ?? ""}:${line.routineIndex ?? ""}`, Math.round(price * 100));
     orderItems.push({
       product_id: product.id,
       product_title: selectedFormat
@@ -228,6 +248,35 @@ export async function POST(request: Request) {
     }
   }
 
+  const routineBundles = new Map<string, CheckoutLine[]>();
+  for (const line of lines) {
+    if (line.routineOwnerId === undefined || line.routineIndex === undefined) continue;
+    const key = `${line.routineOwnerId}:${line.routineIndex}`;
+    routineBundles.set(key, [...(routineBundles.get(key) ?? []), line]);
+  }
+  let routineDiscountCents = 0;
+  for (const groupedLines of routineBundles.values()) {
+    const ownerId = groupedLines[0]?.routineOwnerId;
+    const routineIndex = groupedLines[0]?.routineIndex;
+    if (ownerId === undefined || routineIndex === undefined) continue;
+    const owner = productsById.get(ownerId);
+    const routines = parseProductRoutines(owner?.routines ?? []);
+    const routine = routines?.[routineIndex];
+    if (!routine || routine.productIds.length === 0 || routine.productIds.includes(ownerId)) continue;
+    const expectedIds = new Set([ownerId, ...routine.productIds]);
+    if (
+      groupedLines.length !== expectedIds.size ||
+      new Set(groupedLines.map((line) => line.id)).size !== expectedIds.size ||
+      groupedLines.some((line) => !expectedIds.has(line.id))
+    ) continue;
+    const bundleQuantity = Math.min(...groupedLines.map((line) => line.quantity));
+    const bundleSubtotalCents = groupedLines.reduce((sum, line) => {
+      const priceCents = unitPriceByLineKey.get(`${line.id}:${line.formatId ?? ""}:${line.routineOwnerId}:${line.routineIndex}`) ?? 0;
+      return sum + priceCents * bundleQuantity;
+    }, 0);
+    routineDiscountCents += Math.round(bundleSubtotalCents * routine.discountPercent / 100);
+  }
+
   if (couponCode && eligibleSubtotalCents === 0) {
     return errorResponse(
       "BEAUTY5 s’applique une seule fois à un produit éligible.",
@@ -235,9 +284,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const discountCents = couponCode
+  const couponDiscountCents = couponCode
     ? Math.round((eligibleSubtotalCents * 5) / 100)
     : 0;
+  const discountCents = couponDiscountCents + routineDiscountCents;
   const totalCents = subtotalCents - discountCents;
   let orderId: string | null = null;
   let destinationCoordinatesSaved = false;
@@ -341,6 +391,7 @@ export async function POST(request: Request) {
       order: { id: orderId },
       subtotal: subtotalCents / 100,
       discount: discountCents / 100,
+      routineDiscount: routineDiscountCents / 100,
       total: totalCents / 100,
       destinationCoordinatesSaved,
     },

@@ -740,7 +740,7 @@ export default function AdminPage() {
       routines: product.routines?.length
         ? product.routines
         : product.routine_steps?.length
-          ? [{ title: "Complétez votre routine", description: "", productIds: product.routine_steps.slice(0, 2) }]
+          ? [{ title: "Complétez votre routine", description: "", productIds: product.routine_steps.slice(0, 2), discountPercent: 10 }]
           : [],
     });
     setEditSelectedImages([]);

@@ -21,11 +21,7 @@ export default function ProductRoutineEditor({
 }) {
   const options = products.filter((product) => product.id !== excludeId);
   const updateRoutine = (index: number, patch: Partial<ProductRoutine>) => {
-    const next = Array.from({ length: 2 }, (_, routineIndex) => routines[routineIndex] ?? {
-      title: "",
-      description: "",
-      productIds: [],
-    });
+    const next = [...routines];
     next[index] = { ...next[index], ...patch };
     onChange(next);
   };
@@ -34,13 +30,15 @@ export default function ProductRoutineEditor({
     <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
       <div>
         <h3 className="font-bold text-slate-900">Routines complémentaires</h3>
-        <p className="mt-1 text-xs text-slate-500">Configurez jusqu’à deux routines. Le produit modifié sera affiché comme première étape de chacune.</p>
+        <p className="mt-1 text-xs text-slate-500">Ajoutez autant de routines que nécessaire. Le produit modifié sera la première étape de chacune.</p>
       </div>
-      {[0, 1].map((routineIndex) => {
-        const routine = routines[routineIndex] ?? { title: "", description: "", productIds: [] };
+      {routines.map((routine, routineIndex) => {
         return (
           <div key={routineIndex} className="space-y-3 rounded-lg border border-slate-200 p-4">
-            <h4 className="text-sm font-bold text-slate-800">Routine {routineIndex + 1}</h4>
+            <div className="flex items-center justify-between gap-3">
+              <h4 className="text-sm font-bold text-slate-800">Routine {routineIndex + 1}</h4>
+              <button type="button" onClick={() => onChange(routines.filter((_, index) => index !== routineIndex))} className="text-xs font-semibold text-rose-600 hover:text-rose-700">Supprimer cette routine</button>
+            </div>
             <label className="block text-xs font-semibold text-slate-700">
               Nom de la routine
               <input
@@ -60,6 +58,18 @@ export default function ProductRoutineEditor({
                 onChange={(event) => updateRoutine(routineIndex, { description: event.target.value })}
                 placeholder="Décrivez les étapes et l’objectif de cette routine."
                 className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 font-normal"
+              />
+            </label>
+            <label className="block text-xs font-semibold text-slate-700">
+              Remise sur la routine complète (%)
+              <input
+                type="number"
+                min={0}
+                max={90}
+                step={1}
+                value={routine.discountPercent ?? 10}
+                onChange={(event) => updateRoutine(routineIndex, { discountPercent: Number(event.target.value) })}
+                className="mt-1 h-10 w-full rounded-lg border border-slate-200 px-3 font-normal"
               />
             </label>
             <div className="grid gap-3 sm:grid-cols-3">
@@ -85,7 +95,7 @@ export default function ProductRoutineEditor({
                   >
                     <option value="">Aucun produit</option>
                     {options.map((product) => (
-                      <option key={product.id} value={product.id}>
+                      <option key={product.id} value={product.id} disabled={routine.productIds.some((id, index) => id === product.id && index !== stepIndex)}>
                         {product.brand} — {product.name}
                       </option>
                     ))}
@@ -96,6 +106,13 @@ export default function ProductRoutineEditor({
           </div>
         );
       })}
+      <button
+        type="button"
+        onClick={() => onChange([...routines, { title: "", description: "", productIds: [], discountPercent: 10 }])}
+        className="rounded-lg bg-zinc-950 px-4 py-2.5 text-xs font-bold text-white hover:bg-zinc-800"
+      >
+        + Ajouter une routine
+      </button>
     </section>
   );
 }

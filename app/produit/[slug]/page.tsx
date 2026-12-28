@@ -228,11 +228,13 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
   const configuredRoutines = product.routines?.length
     ? product.routines
     : product.routine_steps?.length
-      ? [{ title: "Complétez votre routine", description: "", productIds: product.routine_steps.slice(0, 2) }]
+      ? [{ title: "Complétez votre routine", description: "", productIds: product.routine_steps.slice(0, 2), discountPercent: 10 }]
       : [];
-  const routineGroups = (await Promise.all(configuredRoutines.map(async (routine) => ({
+  const routineGroups = (await Promise.all(configuredRoutines.map(async (routine, routineIndex) => ({
     title: routine.title,
     description: routine.description,
+    discountPercent: routine.discountPercent ?? 10,
+    routineIndex,
     products: await getRoutineProducts(routine.productIds, product.id),
   })))).filter((routine) => routine.products.length > 0);
   const productImages = Array.isArray(product.images)
