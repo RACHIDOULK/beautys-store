@@ -144,7 +144,7 @@ export default function RoutineCompletion({ currentProduct, routines }: { curren
           return (
             <article key={`${routine.title}-${routineIndex}`} className="min-w-full snap-start rounded-xl border border-zinc-200 bg-white p-4 sm:p-6">
               <h3 className="text-lg font-semibold text-zinc-900">{routine.title || `Routine ${routineIndex + 1}`}</h3>
-              {routine.description && <p className="mt-1 max-w-3xl text-sm leading-relaxed text-zinc-600">{routine.description}</p>}
+              {routine.description && <p className="mt-1 w-full text-sm leading-relaxed text-zinc-600">{routine.description}</p>}
               <div className="mt-5 flex items-stretch gap-2 overflow-x-auto pb-2 sm:gap-3">
                 {steps.map((product, index) => (
                   <div key={`${product.id}-${index}`} className="flex min-w-[220px] flex-1 items-stretch gap-2 sm:min-w-0 sm:gap-3">
