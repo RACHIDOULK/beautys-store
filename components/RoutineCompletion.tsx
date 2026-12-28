@@ -29,7 +29,7 @@ function RoutineStepCard({ product, index }: { product: Product; index: number }
           <ProductFavoriteButton productId={product.id} productName={product.name} />
         </span>
       </div>
-      <div className="mt-2 border-t-4 border-zinc-200 pt-2">
+      <div className="mt-2 pt-2">
         <Link href={`/produit/${product.id}`} className="line-clamp-2 min-h-10 text-xs font-bold uppercase leading-snug text-zinc-900 hover:underline">
           {product.name}
         </Link>
